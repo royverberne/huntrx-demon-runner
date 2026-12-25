@@ -1713,7 +1713,7 @@
         const logicalAspect = LOGICAL_W / LOGICAL_H;
 
         if (aspect < 1.55) {
-          // Exact Bon Jovi Runner mobile portrait camera: 1:1 square pixels, 560 logical width, extra sky above y=0!
+          // Exact 1:1 square pixels, 560 logical width; split extra height (62% sky banner above, 38% stage pit below) so the runway sits comfortably near vertical center!
           view.isPortrait = true;
           view.w = 560;
           const s = canvas.width / view.w;
@@ -1721,9 +1721,11 @@
           view.scaleY = s;
           view.h = canvas.height / s;
           view.camX = 30;
-          const extraTop = Math.max(0, view.h - LOGICAL_H);
+          const extraH = Math.max(0, view.h - LOGICAL_H);
+          const extraTop = extraH * 0.62;
+          const extraBottom = extraH - extraTop;
           view.topY = -extraTop;
-          view.bottomY = LOGICAL_H;
+          view.bottomY = LOGICAL_H + extraBottom;
         } else if (aspect <= logicalAspect + 0.01) {
           // Classic desktop or taller landscape: 1:1 square pixels locking width to 900
           view.isPortrait = false;
@@ -3516,7 +3518,8 @@
         ctx.fillRect(x0, gy, vw, 3.2);
         ctx.restore();
 
-        // Perspective scrolling stage deck markers
+        // Perspective scrolling stage deck markers (stage deck band)
+        const deckH = 54;
         const step = 64;
         const offset = game.distance % step;
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
@@ -3524,7 +3527,7 @@
         ctx.beginPath();
         for (let x = x0 - offset; x < x0 + vw + step; x += step) {
           ctx.moveTo(x, gy + 4);
-          ctx.lineTo(x - 24, view.bottomY);
+          ctx.lineTo(x - 24, gy + deckH);
         }
         ctx.stroke();
 
@@ -3535,6 +3538,53 @@
           ctx.fillRect(x, gy + 16, 26, 3);
         }
         ctx.globalAlpha = 1;
+
+        // Portrait Lower Stage Apron & Cheering K-Pop Lightstick Pit (fills space below deck cleanly!)
+        const pitTop = gy + deckH;
+        if (view.bottomY > pitTop + 6) {
+          const pitGrad = ctx.createLinearGradient(0, pitTop, 0, view.bottomY);
+          pitGrad.addColorStop(0, '#0d0820');
+          pitGrad.addColorStop(1, '#05030c');
+          ctx.fillStyle = pitGrad;
+          ctx.fillRect(x0, pitTop, vw, view.bottomY - pitTop);
+
+          // Glowing stage front rail
+          ctx.fillStyle = 'rgba(139, 245, 255, 0.28)';
+          ctx.fillRect(x0, pitTop, vw, 2);
+
+          // Subtle cheering front-row lightstick crowd in portrait pit
+          ctx.save();
+          for (let i = 0; i < game.crowd.length; i += 2) {
+            const fan = game.crowd[i];
+            const fx = x0 + (((fan.x * 1.1 - game.distance * 0.12) % (vw + 30) + (vw + 30)) % (vw + 30)) - 15;
+            const fy = view.bottomY - 12 - (fan.row === 0 ? 0 : 18);
+            const bounce = Math.abs(Math.sin(game.time * 6 + fan.phase)) * 5;
+
+            ctx.fillStyle = fan.row === 0 ? '#110a24' : '#180f33';
+            ctx.beginPath();
+            ctx.arc(fx, fy - 16 - bounce, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(fx - 10, fy - 8 - bounce, 20, 32);
+
+            const wx = fx + 9 + Math.sin(game.time * 6.8 + fan.phase) * 6;
+            const wy = fy - 30 - bounce;
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.7)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(fx + 6, fy - 12 - bounce);
+            ctx.lineTo(wx, wy);
+            ctx.stroke();
+
+            ctx.fillStyle = fan.stickColor;
+            ctx.shadowColor = fan.stickColor;
+            ctx.shadowBlur = 9;
+            ctx.beginPath();
+            ctx.arc(wx, wy, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+          ctx.restore();
+        }
       }
 
       // =========================================================================
@@ -4149,14 +4199,14 @@
         const pulse = 0.75 + 0.25 * Math.sin(game.time * 5);
         ctx.save();
         ctx.globalAlpha = pulse;
-        const promptY = gy + 44;
+        const promptY = gy + 42;
         ctx.fillStyle = '#5ff5ff';
         ctx.font = '800 13px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         const promptText = isTouchMobileUI()
           ? 'TIK OP SPRINGEN OM TE STARTEN · KIES JE HELD'
           : 'DRUK OP SPATIE OF KLIK OM TE STARTEN · ← → KIES HELD';
-        ctx.fillText(promptText, cx, Math.min(view.bottomY - 10, promptY));
+        ctx.fillText(promptText, cx, promptY);
         ctx.restore();
 
         ctx.restore();
