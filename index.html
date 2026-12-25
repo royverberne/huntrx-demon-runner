@@ -705,25 +705,31 @@
       display: none;
     }
 
-    /* MOBILE PORTRAIT FULL-BLEED MODE (Bon Jovi Runner conventions) */
-    @media (hover: none) and (pointer: coarse), (max-width: 760px) {
+    /* MOBILE FULL-BLEED MODE (Portrait & Landscape, edge-to-edge 100dvh) */
+    @media (hover: none) and (pointer: coarse), (max-width: 760px), (orientation: landscape) and (max-height: 540px) {
       html, body {
+        width: 100vw;
         height: 100dvh;
         overscroll-behavior: none;
+        padding: 0;
       }
 
       .shell {
         width: 100vw;
+        max-width: 100vw;
         height: 100dvh;
         max-height: 100dvh;
-        padding: max(4px, env(safe-area-inset-top)) 4px max(6px, env(safe-area-inset-bottom));
-        gap: 6px;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        gap: 0;
         overflow: hidden;
       }
 
       .topbar {
         flex-wrap: nowrap;
-        border-radius: 12px;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-top: none;
         padding: 5px 8px;
         gap: 5px;
         flex-shrink: 0;
@@ -735,11 +741,11 @@
         display: inline-flex;
         flex: 1 1 auto;
         min-width: 0;
-        max-width: 175px;
+        max-width: 185px;
         justify-content: center;
         height: 28px;
-        padding: 0 6px;
-        font-size: 9px;
+        padding: 0 7px;
+        font-size: 9.5px;
         overflow: hidden;
         text-overflow: ellipsis;
       }
@@ -752,23 +758,29 @@
       .stage-wrap {
         flex: 1;
         min-height: 0;
+        width: 100%;
         aspect-ratio: auto;
-        border-radius: 12px;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        box-shadow: none;
       }
 
       .touch-controls {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 5px;
         flex-shrink: 0;
         width: 100%;
+        padding: 5px 6px 6px;
+        background: #090714;
       }
 
       .touch-btn {
         appearance: none;
         width: 100%;
         border: 1.5px solid rgba(139, 245, 255, 0.4);
-        border-radius: 12px;
+        border-radius: 11px;
         font-weight: 900;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -784,7 +796,7 @@
       }
 
       .touch-btn-jump {
-        height: 52px;
+        height: 50px;
         font-size: 15px;
         color: #0e071c;
         background: linear-gradient(90deg, #5ff5ff 0%, #ff7ae6 55%, #ffe078 100%);
@@ -792,7 +804,7 @@
       }
 
       .touch-btn-duck {
-        height: 38px;
+        height: 36px;
         font-size: 12px;
         background: rgba(24, 16, 48, 0.92);
         border-color: rgba(157, 92, 255, 0.55);
@@ -810,6 +822,40 @@
       .avatar-opt img {
         width: 44px;
         height: 44px;
+      }
+    }
+
+    /* MOBILE LANDSCAPE: Ultra-slim header + side-by-side touch bar for max full-screen canvas! */
+    @media ((hover: none) and (pointer: coarse) and (orientation: landscape)), ((orientation: landscape) and (max-height: 540px)) {
+      .topbar {
+        padding: 3px 8px;
+      }
+      .brand-logo-wrap { width: 26px; height: 22px; }
+      .track-pill { height: 24px; font-size: 10px; max-width: 220px; }
+      .tool-btn { height: 24px; padding: 0 7px; font-size: 10.5px; }
+      .avatar-mini { width: 17px; height: 17px; }
+
+      .touch-controls {
+        flex-direction: row-reverse;
+        gap: 6px;
+        padding: 4px 6px;
+      }
+      .touch-btn-jump {
+        flex: 1.4;
+        height: 36px;
+        font-size: 13px;
+      }
+      .touch-btn-duck {
+        flex: 1;
+        height: 36px;
+        font-size: 11.5px;
+      }
+
+      .go-grid {
+        grid-template-columns: 1.05fr 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
       }
     }
   </style>
