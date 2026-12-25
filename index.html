@@ -3790,50 +3790,122 @@
         }
         ctx.globalAlpha = 1;
 
-        // Portrait Lower Stage Apron & Raised Cheering K-Pop Lightstick Pit (right up against the stage!)
+        // Portrait Lower Stage Pit: Ocean of Glowing K-Pop Lightsticks, Layered Silhouettes & Stage Beams!
         const pitTop = gy + deckH;
         if (view.isPortrait && view.bottomY > pitTop + 4) {
+          const pitH = view.bottomY - pitTop;
           const pitGrad = ctx.createLinearGradient(0, pitTop, 0, view.bottomY);
-          pitGrad.addColorStop(0, '#0f0926');
-          pitGrad.addColorStop(1, '#05030d');
+          pitGrad.addColorStop(0, '#160d36');
+          pitGrad.addColorStop(0.55, '#0d0722');
+          pitGrad.addColorStop(1, '#060312');
           ctx.fillStyle = pitGrad;
-          ctx.fillRect(x0, pitTop, vw, view.bottomY - pitTop);
+          ctx.fillRect(x0, pitTop, vw, pitH);
 
-          // Glowing stage front rail
-          ctx.fillStyle = 'rgba(139, 245, 255, 0.34)';
-          ctx.fillRect(x0, pitTop, vw, 2.2);
-
-          // Lively front-row lightstick crowd positioned high right under the stage edge!
+          // Soft neon stage rim-light cones spilling downward into the concert pit!
           ctx.save();
-          for (let i = 0; i < game.crowd.length; i++) {
-            const fan = game.crowd[i];
-            const fx = x0 + (((fan.x * 1.05 - game.distance * 0.12) % (vw + 30) + (vw + 30)) % (vw + 30)) - 15;
-            const headY = pitTop + (fan.row === 0 ? 22 : 12);
-            const bounce = Math.abs(Math.sin(game.time * 6.5 + fan.phase)) * 6;
-
-            ctx.fillStyle = fan.row === 0 ? '#140c2c' : '#1d123d';
+          for (let b = 0; b < 5; b++) {
+            const bx = x0 + ((b + 0.5) / 5) * vw;
+            const bCol = b % 3 === 0 ? '56, 242, 255' : (b % 3 === 1 ? '255, 79, 216' : '255, 213, 74');
+            const swayX = Math.sin(game.time * 1.4 + b * 1.3) * 26;
+            const beam = ctx.createLinearGradient(bx, pitTop, bx + swayX, view.bottomY);
+            beam.addColorStop(0, `rgba(${bCol}, 0.24)`);
+            beam.addColorStop(1, `rgba(${bCol}, 0)`);
+            ctx.fillStyle = beam;
             ctx.beginPath();
-            ctx.arc(fx, headY - bounce, 8.2, 0, Math.PI * 2);
+            ctx.moveTo(bx - 16, pitTop);
+            ctx.lineTo(bx + 16, pitTop);
+            ctx.lineTo(bx + swayX + 68, view.bottomY);
+            ctx.lineTo(bx + swayX - 68, view.bottomY);
+            ctx.closePath();
             ctx.fill();
-            ctx.fillRect(fx - 10, headY + 6 - bounce, 20, view.bottomY - (headY + 6 - bounce) + 6);
-
-            const wx = fx + 9 + Math.sin(game.time * 7 + fan.phase) * 6;
-            const wy = headY - 14 - bounce;
-            ctx.strokeStyle = 'rgba(203, 213, 225, 0.78)';
-            ctx.lineWidth = 1.9;
-            ctx.beginPath();
-            ctx.moveTo(fx + 6, headY + 2 - bounce);
-            ctx.lineTo(wx, wy);
-            ctx.stroke();
-
-            ctx.fillStyle = fan.stickColor;
-            ctx.shadowColor = fan.stickColor;
-            ctx.shadowBlur = 10;
-            ctx.beginPath();
-            ctx.arc(wx, wy, 3.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.shadowBlur = 0;
           }
+
+          // Glowing stage front lip
+          const railGrad = ctx.createLinearGradient(x0, pitTop, x0 + vw, pitTop);
+          railGrad.addColorStop(0, '#38f2ff');
+          railGrad.addColorStop(0.5, '#ff4fd8');
+          railGrad.addColorStop(1, '#ffd54a');
+          ctx.fillStyle = railGrad;
+          ctx.globalAlpha = 0.65;
+          ctx.fillRect(x0, pitTop, vw, 2.2);
+          ctx.globalAlpha = 1;
+
+          // 3 depth rows of natural rounded silhouettes + a dense ocean of glowing K-Pop lightsticks!
+          const rows = [
+            { yFrac: 0.34, scale: 0.72, speed: 0.06, silCol: '#1b1140', count: 28 },
+            { yFrac: 0.64, scale: 0.88, speed: 0.09, silCol: '#140c30', count: 24 },
+            { yFrac: 0.94, scale: 1.05, speed: 0.13, silCol: '#0c071f', count: 20 },
+          ];
+          const stickCols = ['#38f2ff', '#ff4fd8', '#b86bff', '#ffd54a', '#7ff5ff'];
+
+          for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+            const row = rows[rIdx];
+            const baseY = pitTop + Math.max(16, pitH * row.yFrac);
+            const spacing = (vw + 60) / row.count;
+
+            for (let i = 0; i < row.count; i++) {
+              const seed = rIdx * 37 + i * 13.7;
+              const rawX = i * spacing + Math.sin(seed) * 7 - game.distance * row.speed;
+              const fx = x0 + ((rawX % (vw + 60) + (vw + 60)) % (vw + 60)) - 30;
+              const bounce = Math.abs(Math.sin(game.time * (5.8 + rIdx * 0.6) + seed)) * (4.5 * row.scale);
+              const headY = baseY - bounce;
+
+              // Natural curved shoulders & head silhouette (no rectangular bars!)
+              ctx.fillStyle = row.silCol;
+              ctx.beginPath();
+              ctx.ellipse(fx, headY + 13 * row.scale, 13 * row.scale, 10 * row.scale, 0, Math.PI, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(fx, headY, 6.2 * row.scale, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Glowing K-Pop Lightstick waving in sync!
+              const col = stickCols[(i + rIdx * 2) % stickCols.length];
+              const waveAngle = Math.sin(game.time * 6.2 + seed * 0.4) * 0.55;
+              const handX = fx + (i % 2 === 0 ? 1 : -1) * 7.5 * row.scale;
+              const handY = headY + 3 * row.scale;
+              const tipX = handX + Math.sin(waveAngle) * 14 * row.scale;
+              const tipY = handY - Math.cos(waveAngle) * 16 * row.scale;
+
+              // Lightstick handle
+              ctx.strokeStyle = 'rgba(230, 238, 255, 0.75)';
+              ctx.lineWidth = 1.6 * row.scale;
+              ctx.beginPath();
+              ctx.moveTo(handX, handY);
+              ctx.lineTo(tipX, tipY);
+              ctx.stroke();
+
+              // Soft radial lightstick bloom
+              const bloomR = 12 * row.scale;
+              const bloom = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, bloomR);
+              bloom.addColorStop(0, '#ffffff');
+              bloom.addColorStop(0.32, col);
+              bloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
+              ctx.fillStyle = bloom;
+              ctx.beginPath();
+              ctx.arc(tipX, tipY, bloomR, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Crisp glowing star/orb core
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(tipX, tipY, 2.3 * row.scale, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Floating concert bokeh sparkles drifting up in the pit
+          for (let k = 0; k < 14; k++) {
+            const bx = x0 + ((k * 43 + game.time * 12) % vw);
+            const by = pitTop + ((pitH - ((game.time * 18 + k * 29) % pitH)));
+            const ba = 0.25 + 0.45 * Math.sin(game.time * 4 + k);
+            ctx.fillStyle = stickCols[k % stickCols.length];
+            ctx.globalAlpha = ba;
+            ctx.beginPath();
+            ctx.arc(bx, by, 1.8 + (k % 2), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
           ctx.restore();
         }
       }
