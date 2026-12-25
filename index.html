@@ -847,9 +847,57 @@
       .tool-btn .btn-label { display: none; }
     }
 
-    /* MOBILE TOUCH CONTROLS (Hidden on Desktop, Shown on Mobile/Touch) */
+    /* MOBILE TOUCH CONTROLS (Portrait: large stacked buttons; Landscape: compact floating corner pills!) */
     .touch-controls {
       display: none;
+    }
+
+    .land-corner-hud {
+      display: none;
+      position: absolute;
+      inset: auto 0 10px 0;
+      padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .land-corner-btn {
+      appearance: none;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: none;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: transform 0.08s ease, filter 0.1s ease;
+    }
+
+    .land-corner-btn:active {
+      transform: scale(0.94);
+      filter: brightness(1.15);
+    }
+
+    .land-corner-duck {
+      background: rgba(16, 11, 34, 0.72);
+      border: 1.5px solid rgba(157, 92, 255, 0.65);
+      color: #f4f0ff;
+    }
+
+    .land-corner-jump {
+      background: linear-gradient(90deg, rgba(95, 245, 255, 0.85), rgba(255, 122, 230, 0.88), rgba(255, 224, 120, 0.88));
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      color: #0e071c;
+      box-shadow: 0 4px 16px rgba(255, 79, 216, 0.35);
     }
 
     /* MOBILE FULL-BLEED MODE (Portrait & Landscape, edge-to-edge 100dvh) */
@@ -992,19 +1040,10 @@
       .avatar-mini { width: 17px; height: 17px; }
 
       .touch-controls {
-        flex-direction: row-reverse;
-        gap: 6px;
-        padding: 4px 6px;
+        display: none !important;
       }
-      .touch-btn-jump {
-        flex: 1.4;
-        height: 36px;
-        font-size: 13px;
-      }
-      .touch-btn-duck {
-        flex: 1;
-        height: 36px;
-        font-size: 11.5px;
+      .land-corner-hud {
+        display: flex;
       }
 
       .go-grid {
@@ -1091,6 +1130,12 @@
     <!-- GAME STAGE -->
     <main class="stage-wrap" id="stageWrap">
       <canvas id="gameCanvas" width="900" height="380"></canvas>
+
+      <!-- MOBILE LANDSCAPE FLOATING CORNER BUTTONS (Bon Jovi Runner style!) -->
+      <div class="land-corner-hud">
+        <button id="btnLandDuck" class="land-corner-btn land-corner-duck" type="button">▼ BUKKEN</button>
+        <button id="btnLandJump" class="land-corner-btn land-corner-jump" type="button">▲ SPRINGEN</button>
+      </div>
 
       <!-- GAME OVER OVERLAY -->
       <div id="gameOverOverlay" class="overlay" role="dialog" aria-modal="true" aria-label="Game Over">
@@ -2865,29 +2910,31 @@
       resumeBtn.addEventListener('click', () => togglePause(false));
       restartBtn.addEventListener('click', () => startCountdown());
 
-      // Dedicated Mobile Touch Buttons (Jump & Duck)
-      const btnTouchJump = document.getElementById('btnTouchJump');
-      const btnTouchDuck = document.getElementById('btnTouchDuck');
-      if (btnTouchJump) {
-        btnTouchJump.addEventListener('pointerdown', (e) => {
+      // Dedicated Mobile Touch Buttons (Portrait stacked + Landscape floating corner pills)
+      const jumpTouchBtns = [document.getElementById('btnTouchJump'), document.getElementById('btnLandJump')].filter(Boolean);
+      const duckTouchBtns = [document.getElementById('btnTouchDuck'), document.getElementById('btnLandDuck')].filter(Boolean);
+      for (const btn of jumpTouchBtns) {
+        btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           audio.ensureCtx();
           triggerJump();
         });
-        btnTouchJump.addEventListener('pointerup', () => { input.jumpHeld = false; });
-        btnTouchJump.addEventListener('pointercancel', () => { input.jumpHeld = false; });
+        btn.addEventListener('pointerup', () => { input.jumpHeld = false; });
+        btn.addEventListener('pointercancel', () => { input.jumpHeld = false; });
       }
-      if (btnTouchDuck) {
-        btnTouchDuck.addEventListener('pointerdown', (e) => {
+      for (const btn of duckTouchBtns) {
+        btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          e.stopPropagation();
           audio.ensureCtx();
           if (game.status === STATE.PLAYING && !game.paused) {
             audio.playDuck();
             input.duckHeld = true;
           }
         });
-        btnTouchDuck.addEventListener('pointerup', () => { input.duckHeld = false; });
-        btnTouchDuck.addEventListener('pointercancel', () => { input.duckHeld = false; });
+        btn.addEventListener('pointerup', () => { input.duckHeld = false; });
+        btn.addEventListener('pointercancel', () => { input.duckHeld = false; });
       }
 
       // =========================================================================
