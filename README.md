@@ -13,7 +13,7 @@ Een standalone HTML5 Canvas 2D endless runner geïnspireerd op **KPop Demon Hunt
 - **5 Verzamelbare Albumhoezen & Albumkluis (`A`)** (*What It Sounds Like*, *Golden*, *K-Pop Demon Hunters Day & Night OST*, *Soda Pop*) — elk gevangen album triggert **2× Encore Mode**!
 - **Ramyeon Noodles Power-up** voor een extra leven (Honmoon Schild)
 - **7 Geanimeerde Vijanden**: vliegende **Shadow Imp**, **Scurrier Demon** en de 5 **Saja Boys** (**Romance**, **Baby**, **Jinu**, **Abby**, **Mystery**) met eigen animaties en magische aura's
-- **3 Ingebouwde HUNTR/X Muziektracks** (*Golden*, *Takedown*, *What It Sounds Like*) met niet-herhalende sessie-shuffle (zonder vaste starter), automatische overgang en vloeiende fades
+- **3 Ingebouwde HUNTR/X Muziektracks** (*Takedown*, *Golden*, *What It Sounds Like*) — start altijd met *Takedown*, gevolgd door niet-herhalende shuffle (als een nummer afloopt start er altijd een ander nummer)
 - **Volledig in het Nederlands**, met Top-5 Ranglijst, mobiele touch-ondersteuning en het officiële **HUNTR/X** logo & app-iconen
 
 ## Besturing

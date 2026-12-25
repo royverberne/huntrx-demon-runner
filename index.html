@@ -1519,8 +1519,9 @@
           this.trackBlobUrls = {};
           this.loadedTrackKey = null;
 
-          // Non-repeating session shuffle with NO fixed starter track!
-          this.trackIndex = HUNTRX_TRACKS.length > 0 ? Math.floor(Math.random() * HUNTRX_TRACKS.length) : 0;
+          // Always start the first session with Takedown; non-repeating shuffle afterward!
+          const takedownIdx = HUNTRX_TRACKS.findIndex((t) => t.id === 'takedown');
+          this.trackIndex = takedownIdx >= 0 ? takedownIdx : 0;
           this.hasPlayedFirstSession = false;
           this.userPickedTrack = false;
           this.trackQueue = [];
