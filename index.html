@@ -4117,36 +4117,47 @@
 
       // =========================================================================
       // RENDERING: 7 ANIMATED ENEMIES (SHADOW IMP + SCURRIER + 5 SAJA BOYS)
+      // Each enemy has expressive movement + signature animated movie VFX!
       // =========================================================================
+      function drawMiniHeart(x, y, size, color) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.35);
+        ctx.bezierCurveTo(-size, -size * 0.35, -size * 0.55, -size * 1.15, 0, -size * 0.45);
+        ctx.bezierCurveTo(size * 0.55, -size * 1.15, size, -size * 0.35, 0, size * 0.35);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
       function drawObstacles(gy) {
         for (const obs of game.obstacles) {
           const img = IMAGES.enemies[obs.type];
           ctx.save();
 
           if (obs.isAir) {
-            // Flying Shadow Imp!
+            // Flying Shadow Imp: energetic wing-flap squash, swoop tilt & glowing wing draft!
             const cx = obs.x + obs.w * 0.5;
             const cy = obs.y + obs.h * 0.5;
+            const flap = Math.sin(obs.phase * 2.5);
 
-            // Ground warning shadow underneath
             ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
             ctx.beginPath();
-            ctx.ellipse(cx, gy + 2, 18, 4.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx, gy + 2, 18 + flap * 3, 4.5, 0, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.translate(cx, cy);
-            // Wing-flap squash & swoop tilt
-            const flap = Math.sin(obs.phase * 2.2);
-            ctx.rotate(-0.08 + flap * 0.08);
-            ctx.scale(1 + flap * 0.05, 1 - flap * 0.06);
+            ctx.rotate(-0.10 + flap * 0.13);
+            ctx.scale(1 + flap * 0.08, 1 - flap * 0.09);
 
-            // Purple demon glow behind Shadow Imp
-            const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
-            aura.addColorStop(0, 'rgba(168, 85, 247, 0.52)');
+            const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 36);
+            aura.addColorStop(0, 'rgba(168, 85, 247, 0.58)');
             aura.addColorStop(1, 'rgba(168, 85, 247, 0)');
             ctx.fillStyle = aura;
             ctx.beginPath();
-            ctx.arc(0, 0, 34, 0, Math.PI * 2);
+            ctx.arc(0, 0, 36, 0, Math.PI * 2);
             ctx.fill();
 
             if (img) {
@@ -4155,38 +4166,166 @@
               ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
             }
           } else {
-            // Ground Enemy (Scurrier Demon or one of the 5 Saja Boys!)
+            // Ground Enemy (Scurrier Demon + 5 Saja Boys with distinct expressive animations!)
             const cx = obs.x + obs.w * 0.5;
             const bottomY = obs.y + obs.h;
-            const bob = Math.sin(obs.phase) * (obs.bobAmp || 3);
-            const sx = 1 + Math.sin(obs.phase) * 0.032;
-            const sy = 1 - Math.sin(obs.phase) * 0.032;
-            const sway = Math.cos(obs.phase * 0.7) * 0.035;
+            const t = obs.phase;
+            const isBeast = obs.type === 'scurrier_demon';
+            const isMystery = obs.type === 'mystery';
 
-            // Ground shadow
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+            // Expressive K-Pop groove / lunge / hover animation!
+            let hop = 0;
+            let sx = 1;
+            let sy = 1;
+            let sway = 0;
+            let skewX = 0;
+
+            if (isBeast) {
+              // Scurrier Demon: fierce pouncing stride!
+              const pounce = Math.abs(Math.sin(t * 1.15));
+              hop = pounce * 8.5;
+              sx = 1.07 - pounce * 0.10;
+              sy = 0.93 + pounce * 0.10;
+              sway = -0.05 + Math.cos(t * 1.15) * 0.07;
+            } else if (isMystery) {
+              // Mystery: eerie levitating hover + mystic sway!
+              hop = 5 + Math.sin(t * 1.1) * 5.5;
+              sway = Math.sin(t * 0.85) * 0.07;
+              skewX = Math.cos(t * 0.85) * 0.05;
+              sx = 1 + Math.sin(t * 1.6) * 0.03;
+              sy = 1 - Math.sin(t * 1.6) * 0.03;
+            } else if (obs.type === 'romance') {
+              // Romance: smooth charismatic K-Pop dance sway & groove!
+              const groove = Math.abs(Math.sin(t * 1.1));
+              hop = groove * 5.5;
+              skewX = Math.sin(t * 1.1) * 0.085;
+              sway = Math.sin(t * 1.1) * 0.06;
+              sx = 1.04 - groove * 0.07;
+              sy = 0.96 + groove * 0.07;
+            } else if (obs.type === 'abby') {
+              // Abby: energetic fighter bounce + punchy power lean!
+              const punch = Math.abs(Math.sin(t * 1.35));
+              hop = punch * 7.5;
+              sx = 1.08 - punch * 0.11;
+              sy = 0.92 + punch * 0.11;
+              sway = -0.04 + Math.sin(t * 1.35) * 0.08;
+              skewX = Math.cos(t * 1.35) * 0.06;
+            } else {
+              // Baby & Jinu: rhythmic K-Pop idol hop + energetic mic-swing groove!
+              const beat = Math.abs(Math.sin(t * 1.25));
+              hop = beat * 8.0;
+              sx = 1.06 - beat * 0.09;
+              sy = 0.94 + beat * 0.09;
+              sway = Math.sin(t * 1.25) * 0.075;
+              skewX = Math.sin(t * 1.25) * 0.065;
+            }
+
+            // Dynamic Ground Shadow (shrinks as enemy hops/levitates)
+            const shScale = clamp(1 - hop / 34, 0.68, 1);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
             ctx.beginPath();
-            ctx.ellipse(cx, gy + 2, obs.w * 0.45, 5.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx, gy + 2, obs.w * 0.46 * shScale, 5.5 * shScale, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Subtle magical aura ring at their feet
+            // Pulsing magical aura ring at their feet
             ctx.strokeStyle = obs.aura;
-            ctx.globalAlpha = 0.42 + 0.22 * Math.sin(obs.phase);
-            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.45 + 0.28 * Math.sin(t * 1.8);
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.ellipse(cx, gy + 1, obs.w * 0.48, 6.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx, gy + 1, obs.w * (0.48 + 0.06 * Math.sin(t * 1.8)), 6.5, 0, 0, Math.PI * 2);
             ctx.stroke();
             ctx.globalAlpha = 1;
 
-            ctx.translate(cx, bottomY - Math.max(0, bob));
+            // Back-layer Character Aura Glow
+            ctx.save();
+            ctx.translate(cx, bottomY - hop);
+            const backGlow = ctx.createRadialGradient(0, -obs.h * 0.5, 4, 0, -obs.h * 0.5, obs.h * 0.65);
+            backGlow.addColorStop(0, obs.aura + '44');
+            backGlow.addColorStop(1, obs.aura + '00');
+            ctx.fillStyle = backGlow;
+            ctx.beginPath();
+            ctx.arc(0, -obs.h * 0.5, obs.h * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Apply expressive squash/stretch, tilt & dance skew!
             ctx.rotate(sway);
-            ctx.scale(sx, sy);
+            ctx.transform(sx, 0, skewX, sy, 0, 0);
 
             if (img) {
               const drawH = obs.h + 10;
               const drawW = drawH * (img.width / img.height);
               ctx.drawImage(img, -drawW * 0.5, -drawH + 2, drawW, drawH);
             }
+            ctx.restore();
+
+            // Foreground Signature Character Animations (Saja Boys magic!)
+            ctx.save();
+            ctx.translate(cx, bottomY - hop - obs.h * 0.52);
+
+            if (obs.type === 'romance') {
+              // Orbiting glowing pink hearts around Romance!
+              for (let k = 0; k < 3; k++) {
+                const a = t * 1.4 + (k * Math.PI * 2) / 3;
+                const hx = Math.cos(a) * 28;
+                const hy = Math.sin(a) * 14 - 4;
+                const hs = 4.5 + 1.5 * Math.sin(t * 3 + k);
+                ctx.shadowColor = '#ff63c3';
+                ctx.shadowBlur = 8;
+                drawMiniHeart(hx, hy, hs, k === 1 ? '#ffb3e6' : '#ff5ec4');
+              }
+            } else if (obs.type === 'baby' || obs.type === 'jinu') {
+              // Pulsing K-Pop sonic soundwave arcs + electric sparks from mic!
+              const micX = -obs.w * 0.38;
+              const micY = -4;
+              const waveR = 8 + ((t * 14) % 18);
+              const waveAlpha = clamp(1 - (waveR - 8) / 18, 0, 1);
+              ctx.strokeStyle = obs.type === 'baby' ? `rgba(67, 232, 255, ${waveAlpha * 0.85})` : `rgba(130, 155, 255, ${waveAlpha * 0.9})`;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(micX, micY, waveR, -Math.PI * 0.65, Math.PI * 0.65);
+              ctx.stroke();
+
+              // Crackling spark glints
+              for (let k = 0; k < 2; k++) {
+                const sa = t * 4 + k * 3.1;
+                ctx.fillStyle = k === 0 ? '#5ff5ff' : '#ff7ae6';
+                drawStarShape(micX + Math.cos(sa) * 13, micY + Math.sin(sa) * 11, 3.4);
+              }
+            } else if (obs.type === 'abby') {
+              // Blazing flickering fire aura around Abby's flaming fist!
+              const fistX = -obs.w * 0.42;
+              const fistY = -6;
+              for (let k = 0; k < 3; k++) {
+                const fy = fistY - ((t * 22 + k * 9) % 20);
+                const fx = fistX + Math.sin(t * 5 + k * 2) * 6;
+                const fr = 5.2 - ((fistY - fy) / 20) * 3.2;
+                ctx.fillStyle = k === 0 ? '#ffd54a' : (k === 1 ? '#ff7b26' : '#ff3b30');
+                ctx.globalAlpha = 0.85;
+                ctx.beginPath();
+                ctx.arc(fx, fy, Math.max(1.5, fr), 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalAlpha = 1;
+            } else if (obs.type === 'mystery') {
+              // Orbiting glowing purple demon cards around Mystery!
+              for (let k = 0; k < 3; k++) {
+                const a = -t * 1.6 + (k * Math.PI * 2) / 3;
+                const kx = Math.cos(a) * 26;
+                const ky = Math.sin(a) * 12 - 2;
+                ctx.save();
+                ctx.translate(kx, ky);
+                ctx.rotate(a + 0.4);
+                ctx.fillStyle = '#7c2ae8';
+                ctx.strokeStyle = '#e0aaff';
+                ctx.lineWidth = 1.2;
+                ctx.shadowColor = '#a855f7';
+                ctx.shadowBlur = 7;
+                ctx.fillRect(-4, -5.5, 8, 11);
+                ctx.strokeRect(-4, -5.5, 8, 11);
+                ctx.restore();
+              }
+            }
+            ctx.restore();
           }
 
           ctx.restore();
