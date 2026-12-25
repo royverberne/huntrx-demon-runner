@@ -1143,7 +1143,7 @@
       <div id="gameOverOverlay" class="overlay" role="dialog" aria-modal="true" aria-label="Game Over">
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
-            <h2 class="card-title">SHOW GESTOPT!</h2>
+            <h2 class="card-title">EINDE SHOW!</h2>
             <div id="newRecordBadge" class="new-record-badge" style="margin:0;">★ NIEUW RECORD! ★</div>
           </div>
 
@@ -1182,8 +1182,12 @@
                 Kies je HUNTR/X held
               </div>
               <div id="goAvatarRow" class="avatar-row"></div>
-              <div class="btn-row">
-                <button id="restartBtn" class="btn-primary" type="button" style="width:100%;">Opnieuw Spelen<span class="kbd-only"> (SPATIE)</span></button>
+              <div class="btn-row" style="gap:8px;">
+                <button id="goAlbumsBtn" class="btn-secondary" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;" title="Open Albumkluis (A)">
+                  <span>💿</span>
+                  <span id="goAlbumsText">Albums 0/5</span>
+                </button>
+                <button id="restartBtn" class="btn-primary" type="button" style="flex:1;">Opnieuw Spelen<span class="kbd-only"> (SPATIE)</span></button>
               </div>
             </div>
           </div>
@@ -1862,6 +1866,8 @@
       const chooseAvatarBtn = document.getElementById('chooseAvatarBtn');
       const albumVaultBtn = document.getElementById('albumVaultBtn');
       const albumCounterText = document.getElementById('albumCounterText');
+      const goAlbumsBtn = document.getElementById('goAlbumsBtn');
+      const goAlbumsText = document.getElementById('goAlbumsText');
       const albumVaultOverlay = document.getElementById('albumVaultOverlay');
       const vaultSubtitle = document.getElementById('vaultSubtitle');
       const vaultGrid = document.getElementById('vaultGrid');
@@ -2229,6 +2235,7 @@
         const count = getCollectedAlbumCount();
         const total = ALBUM_CATALOG.length;
         if (albumCounterText) albumCounterText.textContent = `${count}/${total}`;
+        if (goAlbumsText) goAlbumsText.textContent = `Albums ${count}/${total}`;
         if (vaultSubtitle) {
           vaultSubtitle.textContent = count === total
             ? `Alle ${total}/${total} albumhoezen verzameld! Klik op een hoes voor details.`
@@ -2912,6 +2919,7 @@
         avatarModalOverlay.classList.add('open');
       });
       albumVaultBtn.addEventListener('click', () => openAlbumVault());
+      if (goAlbumsBtn) goAlbumsBtn.addEventListener('click', () => openAlbumVault());
       closeVaultBtn.addEventListener('click', () => closeAlbumVault());
       closeDetailBtn.addEventListener('click', () => closeAlbumVault());
       backToVaultBtn.addEventListener('click', () => {
