@@ -770,45 +770,49 @@
       .touch-controls {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
         flex-shrink: 0;
         width: 100%;
-        padding: 5px 6px 6px;
+        padding: 6px 6px 8px;
         background: #090714;
       }
 
       .touch-btn {
         appearance: none;
         width: 100%;
-        border: 1.5px solid rgba(139, 245, 255, 0.4);
-        border-radius: 11px;
+        border: 2px solid rgba(139, 245, 255, 0.45);
+        border-radius: 16px;
         font-weight: 900;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
         color: #ffffff;
         cursor: pointer;
         touch-action: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         transition: transform 0.08s ease, filter 0.1s ease;
       }
 
       .touch-btn:active {
-        transform: scale(0.98);
+        transform: scale(0.985);
         filter: brightness(1.15);
       }
 
       .touch-btn-jump {
-        height: 50px;
-        font-size: 15px;
+        height: clamp(180px, 29dvh, 260px);
+        font-size: clamp(1.35rem, 2.8dvh, 1.75rem);
         color: #0e071c;
-        background: linear-gradient(90deg, #5ff5ff 0%, #ff7ae6 55%, #ffe078 100%);
-        box-shadow: 0 4px 16px rgba(255, 79, 216, 0.35);
+        background: linear-gradient(135deg, #5ff5ff 0%, #ff7ae6 55%, #ffe078 100%);
+        box-shadow: 0 5px 22px rgba(255, 79, 216, 0.38);
       }
 
       .touch-btn-duck {
-        height: 36px;
-        font-size: 12px;
-        background: rgba(24, 16, 48, 0.92);
-        border-color: rgba(157, 92, 255, 0.55);
+        height: clamp(48px, 6.4dvh, 58px);
+        font-size: 0.96rem;
+        border-radius: 12px;
+        background: rgba(24, 16, 48, 0.94);
+        border-color: rgba(157, 92, 255, 0.6);
       }
 
       .go-grid {
@@ -1715,7 +1719,7 @@
         const logicalAspect = LOGICAL_W / LOGICAL_H;
 
         if (aspect < 1.55) {
-          // Exact 1:1 square pixels, 560 logical width; split extra height (62% sky banner above, 38% stage pit below) so the runway sits comfortably near vertical center!
+          // Exact Bon Jovi Runner mobile portrait camera: 1:1 square pixels, 560 logical width, generous sky banner above & raised crowd pit directly below stage!
           view.isPortrait = true;
           view.w = 560;
           const s = canvas.width / view.w;
@@ -1724,7 +1728,7 @@
           view.h = canvas.height / s;
           view.camX = 30;
           const extraH = Math.max(0, view.h - LOGICAL_H);
-          const extraTop = extraH * 0.62;
+          const extraTop = extraH * 0.78;
           const extraBottom = extraH - extraTop;
           view.topY = -extraTop;
           view.bottomY = LOGICAL_H + extraBottom;
@@ -3521,7 +3525,7 @@
         ctx.restore();
 
         // Perspective scrolling stage deck markers (stage deck band)
-        const deckH = 54;
+        const deckH = view.isPortrait ? 34 : 54;
         const step = 64;
         const offset = game.distance % step;
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
@@ -3537,51 +3541,51 @@
         ctx.fillStyle = venue.accent;
         ctx.globalAlpha = 0.25;
         for (let x = x0 - offset; x < x0 + vw + step; x += step) {
-          ctx.fillRect(x, gy + 16, 26, 3);
+          ctx.fillRect(x, gy + 14, 26, 3);
         }
         ctx.globalAlpha = 1;
 
-        // Portrait Lower Stage Apron & Cheering K-Pop Lightstick Pit (fills space below deck cleanly!)
+        // Portrait Lower Stage Apron & Raised Cheering K-Pop Lightstick Pit (right up against the stage!)
         const pitTop = gy + deckH;
-        if (view.bottomY > pitTop + 6) {
+        if (view.isPortrait && view.bottomY > pitTop + 4) {
           const pitGrad = ctx.createLinearGradient(0, pitTop, 0, view.bottomY);
-          pitGrad.addColorStop(0, '#0d0820');
-          pitGrad.addColorStop(1, '#05030c');
+          pitGrad.addColorStop(0, '#0f0926');
+          pitGrad.addColorStop(1, '#05030d');
           ctx.fillStyle = pitGrad;
           ctx.fillRect(x0, pitTop, vw, view.bottomY - pitTop);
 
           // Glowing stage front rail
-          ctx.fillStyle = 'rgba(139, 245, 255, 0.28)';
-          ctx.fillRect(x0, pitTop, vw, 2);
+          ctx.fillStyle = 'rgba(139, 245, 255, 0.34)';
+          ctx.fillRect(x0, pitTop, vw, 2.2);
 
-          // Subtle cheering front-row lightstick crowd in portrait pit
+          // Lively front-row lightstick crowd positioned high right under the stage edge!
           ctx.save();
-          for (let i = 0; i < game.crowd.length; i += 2) {
+          for (let i = 0; i < game.crowd.length; i++) {
             const fan = game.crowd[i];
-            const fx = x0 + (((fan.x * 1.1 - game.distance * 0.12) % (vw + 30) + (vw + 30)) % (vw + 30)) - 15;
-            const fy = view.bottomY - 12 - (fan.row === 0 ? 0 : 18);
-            const bounce = Math.abs(Math.sin(game.time * 6 + fan.phase)) * 5;
+            const fx = x0 + (((fan.x * 1.05 - game.distance * 0.12) % (vw + 30) + (vw + 30)) % (vw + 30)) - 15;
+            const headY = pitTop + (fan.row === 0 ? 22 : 12);
+            const bounce = Math.abs(Math.sin(game.time * 6.5 + fan.phase)) * 6;
 
-            ctx.fillStyle = fan.row === 0 ? '#110a24' : '#180f33';
+            ctx.fillStyle = fan.row === 0 ? '#140c2c' : '#1d123d';
             ctx.beginPath();
-            ctx.arc(fx, fy - 16 - bounce, 7.5, 0, Math.PI * 2);
+            ctx.arc(fx, headY - bounce, 8.2, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillRect(fx - 10, fy - 8 - bounce, 20, 32);
+            ctx.fillRect(fx - 10, headY + 6 - bounce, 20, view.bottomY - (headY + 6 - bounce) + 6);
 
-            const wx = fx + 9 + Math.sin(game.time * 6.8 + fan.phase) * 6;
-            const wy = fy - 30 - bounce;
-            ctx.strokeStyle = 'rgba(203, 213, 225, 0.7)';
-            ctx.lineWidth = 1.8;
+            const wx = fx + 9 + Math.sin(game.time * 7 + fan.phase) * 6;
+            const wy = headY - 14 - bounce;
+            ctx.strokeStyle = 'rgba(203, 213, 225, 0.78)';
+            ctx.lineWidth = 1.9;
             ctx.beginPath();
-            ctx.moveTo(fx + 6, fy - 12 - bounce);
+            ctx.moveTo(fx + 6, headY + 2 - bounce);
             ctx.lineTo(wx, wy);
             ctx.stroke();
 
             ctx.fillStyle = fan.stickColor;
             ctx.shadowColor = fan.stickColor;
-            ctx.shadowBlur = 9;
+            ctx.shadowBlur = 10;
             ctx.beginPath();
-            ctx.arc(wx, wy, 3.6, 0, Math.PI * 2);
+            ctx.arc(wx, wy, 3.8, 0, Math.PI * 2);
             ctx.fill();
             ctx.shadowBlur = 0;
           }
