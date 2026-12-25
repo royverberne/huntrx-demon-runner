@@ -1368,7 +1368,7 @@
           name: 'Seoul',
           shortName: 'SEOUL',
           sub: 'Namsan Tower & Neon Skyline · Bescherm de Honmoon!',
-          minScore: 2500,
+          minScore: 1500,
           skyTop: '#07061a',
           skyMid: '#191042',
           skyBot: '#461a6c',
@@ -1382,7 +1382,7 @@
           name: 'Golden',
           shortName: 'GOLDEN',
           sub: 'De Gouden Honmoon · Straal feller dan ooit!',
-          minScore: 6000,
+          minScore: 3500,
           skyTop: '#241406',
           skyMid: '#6e420e',
           skyBot: '#f2b73b',
@@ -1396,7 +1396,7 @@
           name: 'Seoul Olympic Stadium',
           shortName: 'STADIUM FINALE',
           sub: 'De Grote Finale · Duizenden lightsticks voor HUNTR/X!',
-          minScore: 11000,
+          minScore: 6500,
           skyTop: '#060516',
           skyMid: '#1c0f44',
           skyBot: '#5c1866',
@@ -4280,18 +4280,23 @@
             ctx.rotate(-0.10 + flap * 0.13);
             ctx.scale(1 + flap * 0.08, 1 - flap * 0.09);
 
-            const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 36);
-            aura.addColorStop(0, 'rgba(168, 85, 247, 0.58)');
+            // Strong luminous halo behind dark Shadow Imp so it pops on dark skies!
+            const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+            aura.addColorStop(0, 'rgba(225, 165, 255, 0.88)');
+            aura.addColorStop(0.45, 'rgba(168, 85, 247, 0.52)');
             aura.addColorStop(1, 'rgba(168, 85, 247, 0)');
             ctx.fillStyle = aura;
             ctx.beginPath();
-            ctx.arc(0, 0, 36, 0, Math.PI * 2);
+            ctx.arc(0, 0, 42, 0, Math.PI * 2);
             ctx.fill();
 
             if (img) {
               const drawH = obs.h + 14;
               const drawW = drawH * (img.width / img.height);
+              ctx.shadowColor = '#e299ff';
+              ctx.shadowBlur = 14;
               ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+              ctx.shadowBlur = 0;
             }
           } else {
             // Ground Enemy (Scurrier Demon + 5 Saja Boys with distinct expressive animations!)
@@ -4364,15 +4369,17 @@
             ctx.stroke();
             ctx.globalAlpha = 1;
 
-            // Back-layer Character Aura Glow
+            // Back-layer Character Aura Glow (brighter for dark creatures like Scurrier Demon!)
             ctx.save();
             ctx.translate(cx, bottomY - hop);
-            const backGlow = ctx.createRadialGradient(0, -obs.h * 0.5, 4, 0, -obs.h * 0.5, obs.h * 0.65);
-            backGlow.addColorStop(0, obs.aura + '44');
+            const glowR = isBeast ? obs.h * 0.82 : obs.h * 0.68;
+            const backGlow = ctx.createRadialGradient(0, -obs.h * 0.5, 4, 0, -obs.h * 0.5, glowR);
+            backGlow.addColorStop(0, isBeast ? 'rgba(235, 145, 255, 0.85)' : (obs.aura + '66'));
+            backGlow.addColorStop(0.55, isBeast ? 'rgba(168, 61, 255, 0.42)' : (obs.aura + '28'));
             backGlow.addColorStop(1, obs.aura + '00');
             ctx.fillStyle = backGlow;
             ctx.beginPath();
-            ctx.arc(0, -obs.h * 0.5, obs.h * 0.65, 0, Math.PI * 2);
+            ctx.arc(0, -obs.h * 0.5, glowR, 0, Math.PI * 2);
             ctx.fill();
 
             // Apply expressive squash/stretch, tilt & dance skew!
@@ -4382,7 +4389,10 @@
             if (img) {
               const drawH = obs.h + 10;
               const drawW = drawH * (img.width / img.height);
+              ctx.shadowColor = isBeast ? '#e88cff' : obs.aura;
+              ctx.shadowBlur = isBeast ? 15 : 9;
               ctx.drawImage(img, -drawW * 0.5, -drawH + 2, drawW, drawH);
+              ctx.shadowBlur = 0;
             }
             ctx.restore();
 
