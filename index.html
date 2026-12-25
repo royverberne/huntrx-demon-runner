@@ -154,18 +154,18 @@
 
     .splash-heroes {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: center;
-      gap: clamp(8px, 2.5vw, 20px);
-      margin: 6px 0 4px;
+      margin: 4px 0 4px;
+      width: 100%;
     }
 
-    .splash-heroes img {
-      height: clamp(78px, 16dvh, 118px);
-      width: auto;
+    .splash-group-img {
+      width: min(460px, 90vw);
+      max-height: 30dvh;
+      height: auto;
       object-fit: contain;
-      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 10px rgba(157, 92, 255, 0.35));
-      transition: transform 0.2s ease;
+      filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 18px rgba(157, 92, 255, 0.35));
     }
 
     .splash-btn {
@@ -195,11 +195,11 @@
     }
 
     @media (orientation: landscape) and (max-height: 500px) {
-      .splash-content { gap: 5px; }
-      .splash-logo { width: min(195px, 32vw); }
-      .splash-title { font-size: 16px; }
-      .splash-heroes img { height: 74px; }
-      .splash-btn { padding: 9px 28px; font-size: 13px; }
+      .splash-content { gap: 4px; }
+      .splash-logo { width: min(175px, 28vw); }
+      .splash-title { font-size: 15px; }
+      .splash-group-img { width: min(300px, 48vw); max-height: 36dvh; }
+      .splash-btn { padding: 8px 26px; font-size: 13px; }
     }
 
     .shell {
@@ -1079,7 +1079,9 @@
     <div class="splash-content">
       <img id="splashLogoImg" class="splash-logo" alt="HUNTR/X" />
       <div class="splash-title">DEMON RUNNER</div>
-      <div id="splashHeroesRow" class="splash-heroes"></div>
+      <div class="splash-heroes">
+        <img src="splash-group.png" class="splash-group-img" alt="HUNTR/X Squad" />
+      </div>
       <button id="splashPlayBtn" class="splash-btn" type="button">★ Speel Nu ★</button>
       <div class="splash-hint">Tik of druk op SPATIE om te beginnen</div>
     </div>
@@ -1451,20 +1453,6 @@
           const splashLogo = document.getElementById('splashLogoImg');
           if (splashLogo) splashLogo.src = raw.logo;
         }));
-
-        const splashHeroesRow = document.getElementById('splashHeroesRow');
-        if (splashHeroesRow) {
-          splashHeroesRow.innerHTML = '';
-          for (const h of HEROES) {
-            const pSrc = raw.heroes[h.id]?.portrait;
-            if (pSrc) {
-              const el = document.createElement('img');
-              el.src = pSrc;
-              el.alt = h.name;
-              splashHeroesRow.appendChild(el);
-            }
-          }
-        }
 
         for (const h of HEROES) {
           IMAGES.heroes[h.id] = {};
