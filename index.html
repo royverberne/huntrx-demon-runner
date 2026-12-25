@@ -700,39 +700,107 @@
       .tool-btn .btn-label { display: none; }
     }
 
-    /* MOBILE PORTRAIT FULL-BLEED MODE */
-    @media (max-width: 760px), (pointer: coarse) and (orientation: portrait) {
-      .track-pill { display: none; }
-      .go-grid {
-        grid-template-columns: 1fr;
-        gap: 8px;
+    /* MOBILE TOUCH CONTROLS (Hidden on Desktop, Shown on Mobile/Touch) */
+    .touch-controls {
+      display: none;
+    }
+
+    /* MOBILE PORTRAIT FULL-BLEED MODE (Bon Jovi Runner conventions) */
+    @media (hover: none) and (pointer: coarse), (max-width: 760px) {
+      html, body {
+        height: 100dvh;
+        overscroll-behavior: none;
       }
+
       .shell {
         width: 100vw;
         height: 100dvh;
-        gap: 0;
+        max-height: 100dvh;
+        padding: max(4px, env(safe-area-inset-top)) 4px max(6px, env(safe-area-inset-bottom));
+        gap: 6px;
+        overflow: hidden;
       }
 
       .topbar {
-        border-radius: 0;
-        border-left: none;
-        border-right: none;
-        border-top: none;
-        padding: 7px 10px;
+        flex-wrap: nowrap;
+        border-radius: 12px;
+        padding: 5px 8px;
+        gap: 5px;
+        flex-shrink: 0;
       }
 
-      .brand-sub { display: none; }
-      .venue-pill { display: none; }
+      .brand-logo-wrap { width: 32px; height: 28px; }
+      .brand-text { display: none; }
+      .track-pill {
+        display: inline-flex;
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 175px;
+        justify-content: center;
+        height: 28px;
+        padding: 0 6px;
+        font-size: 9px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .toolbar { gap: 4px; flex-shrink: 0; }
+      .tool-btn { height: 28px; padding: 0 7px; font-size: 11px; border-radius: 9px; }
       .tool-btn .btn-label { display: none; }
-      .controls-bar { display: none; }
+      .avatar-mini { width: 20px; height: 20px; }
+      .controls-bar { display: none !important; }
 
       .stage-wrap {
         flex: 1;
+        min-height: 0;
         aspect-ratio: auto;
-        border-radius: 0;
-        border-left: none;
-        border-right: none;
-        border-bottom: none;
+        border-radius: 12px;
+      }
+
+      .touch-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex-shrink: 0;
+        width: 100%;
+      }
+
+      .touch-btn {
+        appearance: none;
+        width: 100%;
+        border: 1.5px solid rgba(139, 245, 255, 0.4);
+        border-radius: 12px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffffff;
+        cursor: pointer;
+        touch-action: none;
+        transition: transform 0.08s ease, filter 0.1s ease;
+      }
+
+      .touch-btn:active {
+        transform: scale(0.98);
+        filter: brightness(1.15);
+      }
+
+      .touch-btn-jump {
+        height: 52px;
+        font-size: 15px;
+        color: #0e071c;
+        background: linear-gradient(90deg, #5ff5ff 0%, #ff7ae6 55%, #ffe078 100%);
+        box-shadow: 0 4px 16px rgba(255, 79, 216, 0.35);
+      }
+
+      .touch-btn-duck {
+        height: 38px;
+        font-size: 12px;
+        background: rgba(24, 16, 48, 0.92);
+        border-color: rgba(157, 92, 255, 0.55);
+      }
+
+      .go-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
       }
 
       .stats-grid {
@@ -740,8 +808,8 @@
       }
 
       .avatar-opt img {
-        width: 48px;
-        height: 48px;
+        width: 44px;
+        height: 44px;
       }
     }
   </style>
@@ -899,6 +967,12 @@
         </div>
       </div>
     </main>
+
+    <!-- MOBILE TOUCH CONTROLS -->
+    <div class="touch-controls">
+      <button id="btnTouchJump" class="touch-btn touch-btn-jump" type="button">▲ SPRINGEN</button>
+      <button id="btnTouchDuck" class="touch-btn touch-btn-duck" type="button">▼ BUKKEN / SNEL VALLEN</button>
+    </div>
 
     <!-- CONTROLS LEGEND -->
     <footer class="controls-bar">
@@ -1549,6 +1623,10 @@
         w: LOGICAL_W,
         h: LOGICAL_H,
         camX: 0,
+        topY: 0,
+        bottomY: LOGICAL_H,
+        scaleX: 1,
+        scaleY: 1,
         isPortrait: false,
         dpr: 1,
       };
@@ -1557,24 +1635,62 @@
         const rect = stageWrap.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         view.dpr = dpr;
-        view.isPortrait = rect.height > rect.width * 1.05;
 
-        if (view.isPortrait) {
-          // Zoomed crisp portrait camera showing full height + generous lookahead
-          view.h = LOGICAL_H + 140;
-          view.w = Math.max(430, Math.round(view.h * (rect.width / Math.max(1, rect.height))));
-          view.camX = 0;
-        } else {
-          view.w = LOGICAL_W;
-          view.h = LOGICAL_H;
-          view.camX = 0;
+        const targetW = Math.max(1, Math.round(rect.width * dpr));
+        const targetH = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
         }
 
-        canvas.width = Math.max(1, Math.round(rect.width * dpr));
-        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        const aspect = targetW / Math.max(1, targetH);
+        const logicalAspect = LOGICAL_W / LOGICAL_H;
+
+        if (aspect < 1.55) {
+          // Exact Bon Jovi Runner mobile portrait camera: 1:1 square pixels, 560 logical width, extra sky above y=0!
+          view.isPortrait = true;
+          view.w = 560;
+          const s = canvas.width / view.w;
+          view.scaleX = s;
+          view.scaleY = s;
+          view.h = canvas.height / s;
+          view.camX = 30;
+          const extraTop = Math.max(0, view.h - LOGICAL_H);
+          view.topY = -extraTop;
+          view.bottomY = LOGICAL_H;
+        } else if (aspect <= logicalAspect + 0.01) {
+          // Classic desktop or taller landscape: 1:1 square pixels locking width to 900
+          view.isPortrait = false;
+          view.camX = 0;
+          view.w = LOGICAL_W;
+          const s = canvas.width / LOGICAL_W;
+          view.scaleX = s;
+          view.scaleY = s;
+          view.h = canvas.height / s;
+          const extraTop = Math.max(0, view.h - LOGICAL_H);
+          view.topY = -extraTop;
+          view.bottomY = LOGICAL_H;
+        } else {
+          // Wide mobile landscape: 1:1 square pixels locking height to LOGICAL_H (zero stretching!)
+          view.isPortrait = false;
+          view.camX = 0;
+          view.h = LOGICAL_H;
+          const s = canvas.height / LOGICAL_H;
+          view.scaleX = s;
+          view.scaleY = s;
+          view.w = canvas.width / s;
+          view.topY = 0;
+          view.bottomY = LOGICAL_H;
+        }
       }
 
+      const handleRotateResize = () => {
+        resizeCanvas();
+        setTimeout(resizeCanvas, 120);
+        setTimeout(resizeCanvas, 320);
+      };
       window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', handleRotateResize);
       resizeCanvas();
 
       // =========================================================================
@@ -1695,16 +1811,16 @@
       }
 
       function getStageRightX() {
-        return Math.max(LOGICAL_W, view.w);
+        return Math.max(LOGICAL_W, view.camX + view.w);
       }
 
       function getGroundY() {
-        return view.isPortrait ? view.h - 84 : GROUND_Y;
+        return GROUND_Y;
       }
 
       function getStartHeroX(index) {
-        const cx = view.w * 0.5;
-        const spacing = view.isPortrait ? Math.min(92, (view.w - 60) / 4) : 130;
+        const cx = view.camX + view.w * 0.5;
+        const spacing = view.isPortrait ? 116 : 130;
         return cx + (index - 1.5) * spacing;
       }
 
@@ -2033,7 +2149,7 @@
         game.hitFlashTimer = 0;
         audio.noteComboIdx = 0;
 
-        player.x = view.isPortrait ? 92 : PLAYER_X;
+        player.x = PLAYER_X;
         player.y = gy;
         player.vy = 0;
         player.onGround = true;
@@ -2360,8 +2476,8 @@
       function getCanvasPoint(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         return {
-          x: ((clientX - rect.left) / rect.width) * view.w,
-          y: ((clientY - rect.top) / rect.height) * view.h,
+          x: view.camX + ((clientX - rect.left) / rect.width) * view.w,
+          y: view.topY + ((clientY - rect.top) / rect.height) * view.h,
         };
       }
 
@@ -2462,6 +2578,31 @@
       resumeBtn.addEventListener('click', () => togglePause(false));
       restartBtn.addEventListener('click', () => startCountdown());
 
+      // Dedicated Mobile Touch Buttons (Jump & Duck)
+      const btnTouchJump = document.getElementById('btnTouchJump');
+      const btnTouchDuck = document.getElementById('btnTouchDuck');
+      if (btnTouchJump) {
+        btnTouchJump.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          audio.ensureCtx();
+          triggerJump();
+        });
+        btnTouchJump.addEventListener('pointerup', () => { input.jumpHeld = false; });
+        btnTouchJump.addEventListener('pointercancel', () => { input.jumpHeld = false; });
+      }
+      if (btnTouchDuck) {
+        btnTouchDuck.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          audio.ensureCtx();
+          if (game.status === STATE.PLAYING && !game.paused) {
+            audio.playDuck();
+            input.duckHeld = true;
+          }
+        });
+        btnTouchDuck.addEventListener('pointerup', () => { input.duckHeld = false; });
+        btnTouchDuck.addEventListener('pointercancel', () => { input.duckHeld = false; });
+      }
+
       // =========================================================================
       // UPDATE LOOP
       // =========================================================================
@@ -2541,7 +2682,7 @@
 
         // PLAYING state
         const gy = getGroundY();
-        player.x = view.isPortrait ? 92 : PLAYER_X;
+        player.x = PLAYER_X;
         const scoreMult = (game.goldenModeTimer > 0 ? 2 : 1) * (game.encoreTimer > 0 ? 2 : 1);
         game.speed = Math.min(MAX_SPEED, game.speed + SPEED_ACCEL * dt);
         const dx = game.speed * dt;
@@ -2952,24 +3093,29 @@
       }
 
       function drawVenueBackdrop(venue, gy) {
-        // 1) Sky Gradient
-        const sky = ctx.createLinearGradient(0, 0, 0, gy);
+        const x0 = view.camX;
+        const vw = view.w;
+        const y0 = view.topY;
+
+        // 1) Sky Gradient (fills all the way up to view.topY in mobile portrait!)
+        const sky = ctx.createLinearGradient(0, y0, 0, gy);
         sky.addColorStop(0, venue.skyTop);
         sky.addColorStop(0.58, venue.skyMid);
         sky.addColorStop(1, venue.skyBot);
         ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, view.w, gy);
+        ctx.fillRect(x0, y0, vw, gy - y0);
 
-        // 2) Twinkling stars
+        // 2) Twinkling stars (extended across full sky including portrait upper banner!)
         const starAlpha = venue.id === 'golden' ? 0.5 : 0.85;
+        const skyH = Math.max(240, gy - y0 - 30);
         for (const s of game.stars) {
-          const sx = ((s.x - game.distance * 0.015) % (view.w + 40) + (view.w + 40)) % (view.w + 40) - 20;
-          if (s.y > gy - 30) continue;
+          const sx = x0 + (((s.x - game.distance * 0.015) % (vw + 40) + (vw + 40)) % (vw + 40)) - 20;
+          const sy = y0 + ((s.y / 230) * skyH);
           const tw = 0.45 + 0.55 * Math.sin(game.time * 2.8 + s.twinkle);
           ctx.fillStyle = s.hue;
           ctx.globalAlpha = tw * starAlpha;
           ctx.beginPath();
-          ctx.arc(sx, s.y, s.r, 0, Math.PI * 2);
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
@@ -3039,9 +3185,9 @@
 
         // Glowing jet cabin windows along the fuselage rim
         ctx.fillStyle = 'rgba(26, 20, 52, 0.9)';
-        ctx.fillRect(0, gy - 26, view.w, 26);
+        ctx.fillRect(view.camX, gy - 26, view.w, 26);
         const winScroll = (game.distance * 0.18) % 54;
-        for (let wx = -winScroll; wx < view.w + 54; wx += 54) {
+        for (let wx = view.camX - winScroll; wx < view.camX + view.w + 54; wx += 54) {
           ctx.fillStyle = 'rgba(139, 245, 255, 0.72)';
           ctx.beginPath();
           ctx.roundRect(wx + 12, gy - 19, 18, 10, 5);
@@ -3243,7 +3389,7 @@
 
         // Stadium tiered stands
         ctx.fillStyle = 'rgba(18, 12, 38, 0.85)';
-        ctx.fillRect(0, gy - 78, view.w, 78);
+        ctx.fillRect(view.camX, gy - 78, view.w, 78);
 
         // Cheering K-Pop Crowd waving HUNTR/X lightsticks!
         for (const fan of game.crowd) {
@@ -3284,18 +3430,20 @@
       // RENDERING: STAGE FLOOR / RUNWAY
       // =========================================================================
       function drawGround(venue, gy) {
-        const gGrad = ctx.createLinearGradient(0, gy, 0, view.h);
+        const x0 = view.camX;
+        const vw = view.w;
+        const gGrad = ctx.createLinearGradient(0, gy, 0, view.bottomY);
         gGrad.addColorStop(0, venue.groundTop);
         gGrad.addColorStop(1, venue.groundBot);
         ctx.fillStyle = gGrad;
-        ctx.fillRect(0, gy, view.w, view.h - gy);
+        ctx.fillRect(x0, gy, vw, view.bottomY - gy);
 
         // Glowing neon top stage edge
         ctx.save();
         ctx.fillStyle = venue.stripe;
         ctx.shadowColor = venue.stripe;
         ctx.shadowBlur = 12;
-        ctx.fillRect(0, gy, view.w, 3.2);
+        ctx.fillRect(x0, gy, vw, 3.2);
         ctx.restore();
 
         // Perspective scrolling stage deck markers
@@ -3304,16 +3452,16 @@
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        for (let x = -offset; x < view.w + step; x += step) {
+        for (let x = x0 - offset; x < x0 + vw + step; x += step) {
           ctx.moveTo(x, gy + 4);
-          ctx.lineTo(x - 24, view.h);
+          ctx.lineTo(x - 24, view.bottomY);
         }
         ctx.stroke();
 
         // Holographic lane dashes
         ctx.fillStyle = venue.accent;
         ctx.globalAlpha = 0.25;
-        for (let x = -offset; x < view.w + step; x += step) {
+        for (let x = x0 - offset; x < x0 + vw + step; x += step) {
           ctx.fillRect(x, gy + 16, 26, 3);
         }
         ctx.globalAlpha = 1;
@@ -3806,16 +3954,56 @@
       // =========================================================================
       // RENDERING: START SCREEN (ALL 4 HEROES ON STAGE + HUNTR/X LOGO!)
       // =========================================================================
+      // Prominent HUNTR/X Top Banner for Mobile Portrait Mode (Bon Jovi Runner style!)
+      function drawMobileTopLogo() {
+        if (!view.isPortrait || !IMAGES.logo || view.topY > -52) return;
+        const cx = view.camX + view.w * 0.5;
+        const topStart = view.topY + 56;
+        const bottomLimit = 22;
+        const availSlot = Math.max(92, bottomLimit - topStart);
+        const aspect = IMAGES.logo.width / Math.max(1, IMAGES.logo.height);
+        const maxH = clamp(availSlot * 0.72, 95, 165);
+        const logoW = Math.min(view.w * 0.56, maxH * aspect);
+        const logoH = logoW / aspect;
+        const cy = topStart + availSlot * 0.46;
+
+        const hasAlbumToast = game.albumToastTimer > 0 && game.albumToast;
+        const alpha = hasAlbumToast ? 0.14 : (game.status === STATE.IDLE ? 1.0 : 0.92);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Subtle holographic glow behind banner
+        const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, logoW * 0.7);
+        glow.addColorStop(0, 'rgba(157, 92, 255, 0.32)');
+        glow.addColorStop(0.55, 'rgba(56, 242, 255, 0.12)');
+        glow.addColorStop(1, 'rgba(56, 242, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, logoW * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowColor = 'rgba(139, 245, 255, 0.58)';
+        ctx.shadowBlur = 18;
+        ctx.drawImage(IMAGES.logo, cx - logoW * 0.5, cy - logoH * 0.5, logoW, logoH);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#ffe078';
+        ctx.font = '900 13px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DEMON RUNNER', cx, cy + logoH * 0.5 + 18);
+        ctx.restore();
+      }
+
       function drawStartScreen(gy) {
+        const cx = view.camX + view.w * 0.5;
         ctx.save();
 
-        // Top HUNTR/X Holographic Logo (Prominent on Mobile & Desktop!)
-        if (IMAGES.logo) {
-          const maxW = view.isPortrait ? Math.min(250, view.w * 0.62) : 230;
-          const lw = maxW;
+        // Top HUNTR/X Holographic Logo (Desktop: in upper canvas; Mobile Portrait: handled by drawMobileTopLogo!)
+        if (!view.isPortrait && IMAGES.logo) {
+          const lw = 230;
           const lh = lw * (IMAGES.logo.height / IMAGES.logo.width);
-          const lx = view.w * 0.5 - lw * 0.5;
-          const ly = view.isPortrait ? 26 : 16;
+          const lx = cx - lw * 0.5;
+          const ly = 16;
 
           ctx.save();
           ctx.shadowColor = 'rgba(139, 245, 255, 0.55)';
@@ -3823,12 +4011,11 @@
           ctx.drawImage(IMAGES.logo, lx, ly, lw, lh);
           ctx.restore();
 
-          // Subtitle pill beneath logo
+          // Subtitle beneath logo
           ctx.fillStyle = '#ffe078';
           ctx.font = '900 12px "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
-          ctx.letterSpacing = '2px';
-          ctx.fillText('DEMON RUNNER', view.w * 0.5, ly + lh + 16);
+          ctx.fillText('DEMON RUNNER', cx, ly + lh + 16);
         }
 
         // Line up all 4 playable heroes on stage with spotlight on selected hero!
@@ -3897,9 +4084,9 @@
         ctx.font = '800 13px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         const promptText = view.isPortrait
-          ? 'TIK OM TE STARTEN · KIES JE HELD'
+          ? 'TIK OP SPRINGEN OM TE STARTEN · KIES JE HELD'
           : 'DRUK OP SPATIE OF KLIK OM TE STARTEN · ← → KIES HELD';
-        ctx.fillText(promptText, view.w * 0.5, Math.min(view.h - 10, promptY));
+        ctx.fillText(promptText, cx, Math.min(view.bottomY - 10, promptY));
         ctx.restore();
 
         ctx.restore();
@@ -3909,62 +4096,57 @@
       // RENDERING: IN-GAME HUD, MOBILE TOP LOGO, COUNTDOWN & BANNERS
       // =========================================================================
       function drawHUD() {
+        const leftX = view.camX + 14;
+        const rightX = view.camX + view.w - 14;
+        const cx = view.camX + view.w * 0.5;
+        const topY = view.topY;
+
         ctx.save();
 
-        // Mobile portrait floating HUNTR/X logo at top-center!
-        if (view.isPortrait && game.status !== STATE.IDLE && IMAGES.logo) {
-          const lw = 112;
-          const lh = lw * (IMAGES.logo.height / IMAGES.logo.width);
-          ctx.save();
-          ctx.globalAlpha = 0.92;
-          ctx.shadowColor = 'rgba(56, 242, 255, 0.5)';
-          ctx.shadowBlur = 12;
-          ctx.drawImage(IMAGES.logo, view.w * 0.5 - lw * 0.5, 10, lw, lh);
-          ctx.restore();
-        }
+        // Mobile portrait prominent HUNTR/X Top Banner (always visible above the playing field!)
+        drawMobileTopLogo();
 
         // Top-Right Scoreboard
-        const pad = 16;
         const scText = String(Math.floor(game.score)).padStart(5, '0');
         const hiText = `HI ${String(Math.max(game.highScore, Math.floor(game.score))).padStart(5, '0')}`;
 
         ctx.textAlign = 'right';
         ctx.fillStyle = 'rgba(181, 173, 212, 0.85)';
         ctx.font = '800 12px "Segoe UI", monospace';
-        ctx.fillText(hiText, view.w - pad, 26);
+        ctx.fillText(hiText, rightX, topY + 24);
 
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = 'rgba(56, 242, 255, 0.55)';
         ctx.shadowBlur = 10;
         ctx.font = '900 24px "Segoe UI", monospace';
-        ctx.fillText(scText, view.w - pad, 52);
+        ctx.fillText(scText, rightX, topY + 50);
         ctx.shadowBlur = 0;
 
-        // Top-Left Active Status Pills (Golden Notes /20, Active 2x Modes, Ramyeon Shield)
-        let pillY = 16;
+        // Top-Left Active Status Pills (Golden Notes /20, Location Pill, Active 2x Modes, Ramyeon Shield)
+        let pillY = topY + 14;
         if (game.status === STATE.PLAYING || game.status === STATE.COUNTDOWN) {
           // Golden Notes progress pill towards 2x Golden Mode (0/20)
-          const noteW = 104;
+          const noteW = 98;
           const pct = clamp(game.notesForGolden / NOTES_FOR_GOLDEN_MODE, 0, 1);
           ctx.fillStyle = 'rgba(14, 10, 30, 0.78)';
           ctx.strokeStyle = 'rgba(255, 213, 74, 0.65)';
           ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.roundRect(14, pillY, noteW, 26, 999);
+          ctx.roundRect(leftX, pillY, noteW, 26, 999);
           ctx.fill();
           ctx.save();
           ctx.beginPath();
-          ctx.roundRect(14, pillY, noteW, 26, 999);
+          ctx.roundRect(leftX, pillY, noteW, 26, 999);
           ctx.clip();
           ctx.fillStyle = 'rgba(255, 213, 74, 0.28)';
-          ctx.fillRect(14, pillY, noteW * pct, 26);
+          ctx.fillRect(leftX, pillY, noteW * pct, 26);
           ctx.restore();
           ctx.stroke();
 
           ctx.textAlign = 'left';
           ctx.fillStyle = '#ffd54a';
           ctx.font = '900 12px "Segoe UI", sans-serif';
-          ctx.fillText(`♪ ${game.notesForGolden}/${NOTES_FOR_GOLDEN_MODE}`, 26, pillY + 17);
+          ctx.fillText(`♪ ${game.notesForGolden}/${NOTES_FOR_GOLDEN_MODE}`, leftX + 12, pillY + 17);
 
           // Location pill with live progress bar right next to ♪ 0/20!
           const vIdx = getVenueForScore(game.score);
@@ -3975,8 +4157,8 @@
             : 1;
           const vLabel = `★ ${view.isPortrait ? vCur.shortName : vCur.name.toUpperCase()}`;
           ctx.font = '900 11px "Segoe UI", sans-serif';
-          const vW = Math.ceil(ctx.measureText(vLabel).width) + 24;
-          const vX = 14 + noteW + 8;
+          const vW = Math.ceil(ctx.measureText(vLabel).width) + 22;
+          const vX = leftX + noteW + 8;
 
           ctx.fillStyle = 'rgba(14, 10, 30, 0.78)';
           ctx.strokeStyle = 'rgba(255, 213, 74, 0.52)';
@@ -3998,7 +4180,7 @@
           ctx.stroke();
 
           ctx.fillStyle = '#ffffff';
-          ctx.fillText(vLabel, vX + 12, pillY + 17);
+          ctx.fillText(vLabel, vX + 11, pillY + 17);
 
           pillY += 32;
 
@@ -4008,12 +4190,12 @@
             ctx.strokeStyle = '#ffe078';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.roundRect(14, pillY, 154, 26, 999);
+            ctx.roundRect(leftX, pillY, 154, 26, 999);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#fff3b0';
             ctx.font = '900 11px "Segoe UI", sans-serif';
-            ctx.fillText(`★ 2× GOLDEN  ${game.goldenModeTimer.toFixed(1)}s`, 24, pillY + 17);
+            ctx.fillText(`★ 2× GOLDEN  ${game.goldenModeTimer.toFixed(1)}s`, leftX + 10, pillY + 17);
             pillY += 32;
           }
 
@@ -4023,12 +4205,12 @@
             ctx.strokeStyle = '#ff85e7';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.roundRect(14, pillY, 178, 26, 999);
+            ctx.roundRect(leftX, pillY, 178, 26, 999);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#ffd1f6';
             ctx.font = '900 11px "Segoe UI", sans-serif';
-            ctx.fillText(`💿 2× ENCORE ⚡ ${game.encoreTimer.toFixed(1)}s`, 24, pillY + 17);
+            ctx.fillText(`💿 2× ENCORE ⚡ ${game.encoreTimer.toFixed(1)}s`, leftX + 10, pillY + 17);
             pillY += 32;
           }
 
@@ -4038,13 +4220,13 @@
             ctx.strokeStyle = '#ffd54a';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.roundRect(14, pillY, 144, 26, 999);
+            ctx.roundRect(leftX, pillY, 144, 26, 999);
             ctx.fill();
             ctx.stroke();
 
             ctx.fillStyle = '#ffe078';
             ctx.font = '900 11px "Segoe UI", sans-serif';
-            ctx.fillText('🍜 RAMYEON SCHILD', 24, pillY + 17);
+            ctx.fillText('🍜 RAMYEON SCHILD', leftX + 10, pillY + 17);
           }
         }
 
@@ -4055,8 +4237,8 @@
           ctx.globalAlpha = a;
           const tw = Math.min(280, view.w - 40);
           const th = 56;
-          const tx = view.w * 0.5 - tw * 0.5;
-          const ty = view.isPortrait ? 68 : 14;
+          const tx = cx - tw * 0.5;
+          const ty = topY + (view.isPortrait ? 70 : 14);
           ctx.fillStyle = 'rgba(14, 9, 32, 0.92)';
           ctx.strokeStyle = '#ff85e7';
           ctx.lineWidth = 1.8;
@@ -4092,7 +4274,7 @@
           const frac = (game.countdownTimer % 0.48) / 0.48;
           const sc = 1.35 - frac * 0.35;
           ctx.save();
-          ctx.translate(view.w * 0.5, view.h * 0.44);
+          ctx.translate(cx, 155);
           ctx.scale(sc, sc);
           ctx.textAlign = 'center';
           ctx.font = '900 68px "Segoe UI", sans-serif';
@@ -4113,7 +4295,7 @@
           ctx.fillStyle = '#ffe078';
           ctx.shadowColor = '#ff4fd8';
           ctx.shadowBlur = 18;
-          ctx.fillText('SHOWTIME!', view.w * 0.5, view.h * 0.42);
+          ctx.fillText('SHOWTIME!', cx, 150);
           ctx.restore();
         }
 
@@ -4123,8 +4305,8 @@
           ctx.save();
           ctx.globalAlpha = a;
           const bw = Math.min(440, view.w - 32);
-          const bx = view.w * 0.5 - bw * 0.5;
-          const by = view.isPortrait ? 78 : 54;
+          const bx = cx - bw * 0.5;
+          const by = view.isPortrait ? 44 : 54;
           ctx.fillStyle = 'rgba(14, 9, 32, 0.86)';
           ctx.strokeStyle = '#ffd54a';
           ctx.lineWidth = 1.8;
@@ -4136,10 +4318,10 @@
           ctx.textAlign = 'center';
           ctx.fillStyle = '#ffd54a';
           ctx.font = '900 17px "Segoe UI", sans-serif';
-          ctx.fillText(`★ ${game.bannerTitle} ★`, view.w * 0.5, by + 24);
+          ctx.fillText(`★ ${game.bannerTitle} ★`, cx, by + 24);
           ctx.fillStyle = '#d9d2f2';
           ctx.font = '700 11px "Segoe UI", sans-serif';
-          ctx.fillText(game.bannerSub, view.w * 0.5, by + 43);
+          ctx.fillText(game.bannerSub, cx, by + 43);
           ctx.restore();
         }
 
@@ -4150,9 +4332,9 @@
       // MAIN RENDER LOOP
       // =========================================================================
       function render() {
-        const scaleX = canvas.width / view.w;
-        const scaleY = canvas.height / view.h;
-        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+        const s = view.scaleX || (canvas.width / view.w);
+        const extraTop = Math.max(0, -view.topY);
+        ctx.setTransform(s, 0, 0, s, -view.camX * s, extraTop * s);
 
         const gy = getGroundY();
         const venue = VENUES[game.venueIndex] || VENUES[0];
@@ -4182,7 +4364,7 @@
           const pulse = 0.22 + 0.12 * Math.sin(game.time * 8);
           ctx.strokeStyle = `rgba(255, 215, 74, ${pulse * 2.2})`;
           ctx.lineWidth = 8;
-          ctx.strokeRect(4, 4, view.w - 8, view.h - 8);
+          ctx.strokeRect(view.camX + 4, view.topY + 4, view.w - 8, view.h - 8);
           ctx.restore();
         }
 
