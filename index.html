@@ -2097,6 +2097,11 @@
         return view.isPortrait || window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerWidth <= 760 || window.innerHeight <= 540;
       }
 
+      function isMobileLandscape() {
+        const isMob = window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerHeight <= 540;
+        return isMob && !view.isPortrait && window.innerWidth > window.innerHeight;
+      }
+
       function getStageRightX() {
         return Math.max(LOGICAL_W, view.camX + view.w);
       }
@@ -2792,14 +2797,30 @@
         }
       });
 
-      // Canvas pointer & touch controls (tap avatar on start screen to pick, tap anywhere else to play!)
+      // Canvas pointer & touch controls (tap avatar on start screen to pick; in mobile landscape left half = duck, right half = jump!)
       let touchStartY = null;
+      const activeCanvasPointers = new Map(); // pointerId -> 'jump' | 'duck'
       function getCanvasPoint(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         return {
           x: view.camX + ((clientX - rect.left) / rect.width) * view.w,
           y: view.topY + ((clientY - rect.top) / rect.height) * view.h,
         };
+      }
+
+      function releaseCanvasPointer(pointerId) {
+        const action = activeCanvasPointers.get(pointerId);
+        if (!action) return false;
+        activeCanvasPointers.delete(pointerId);
+        const stillHasAction = (target) => {
+          for (const v of activeCanvasPointers.values()) {
+            if (v === target) return true;
+          }
+          return false;
+        };
+        if (action === 'jump' && !stillHasAction('jump')) input.jumpHeld = false;
+        if (action === 'duck' && !stillHasAction('duck')) input.duckHeld = false;
+        return true;
       }
 
       canvas.addEventListener('pointerdown', (e) => {
@@ -2827,7 +2848,23 @@
         }
 
         if (game.status === STATE.PLAYING && !game.paused) {
-          triggerJump();
+          if (isMobileLandscape()) {
+            const rect = canvas.getBoundingClientRect();
+            const isLeftHalf = (e.clientX - rect.left) < rect.width * 0.5;
+            if (isLeftHalf) {
+              activeCanvasPointers.set(e.pointerId, 'duck');
+              audio.playDuck();
+              input.jumpHeld = false;
+              input.duckHeld = true;
+            } else {
+              activeCanvasPointers.set(e.pointerId, 'jump');
+              input.duckHeld = false;
+              triggerJump();
+            }
+          } else {
+            activeCanvasPointers.set(e.pointerId, 'jump');
+            triggerJump();
+          }
         }
       });
 
@@ -2845,7 +2882,7 @@
           }
           game.hoveredHeroIdx = hovered;
           canvas.style.cursor = hovered >= 0 ? 'pointer' : 'default';
-        } else if (touchStartY !== null && game.status === STATE.PLAYING && !game.paused) {
+        } else if (!isMobileLandscape() && touchStartY !== null && game.status === STATE.PLAYING && !game.paused) {
           if (e.clientY - touchStartY > 34) {
             input.jumpHeld = false;
             input.duckHeld = true;
@@ -2853,10 +2890,20 @@
         }
       });
 
-      window.addEventListener('pointerup', () => {
+      window.addEventListener('pointerup', (e) => {
         touchStartY = null;
-        input.jumpHeld = false;
-        input.duckHeld = false;
+        if (!releaseCanvasPointer(e.pointerId)) {
+          input.jumpHeld = false;
+          input.duckHeld = false;
+        }
+      });
+
+      window.addEventListener('pointercancel', (e) => {
+        touchStartY = null;
+        if (!releaseCanvasPointer(e.pointerId)) {
+          input.jumpHeld = false;
+          input.duckHeld = false;
+        }
       });
 
       // UI buttons
