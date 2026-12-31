@@ -2603,8 +2603,10 @@
       // =========================================================================
       function spawnObstacle() {
         const gy = getGroundY();
+        const stageR = getStageRightX();
+        const trussNearSpawn = game.trusses.some((tr) => tr.x + tr.w > stageR - 260);
         const allowAir = game.score >= 120;
-        const allowDemonJinu = game.score >= 160;
+        const allowDemonJinu = !trussNearSpawn && game.score >= 160;
         const roll = Math.random();
         const demonJinuChance = 0.19;
         const isDemonJinu = allowDemonJinu && roll < demonJinuChance;
@@ -3317,8 +3319,13 @@
         // Spawn & update Elevated Lighting Trusses (with Golden Music Notes)
         game.nextTrussTimer -= dt;
         if (game.nextTrussTimer <= 0) {
-          spawnLightingTruss();
-          game.nextTrussTimer = rand(10.5, 16.5);
+          const demonJinuNearSpawn = game.obstacles.some((o) => o.isDemonJinu && o.x + o.w > getStageRightX() - 220);
+          if (demonJinuNearSpawn) {
+            game.nextTrussTimer = 1.6;
+          } else {
+            spawnLightingTruss();
+            game.nextTrussTimer = rand(10.5, 16.5);
+          }
         }
 
         const pBox = getPlayerHitbox();
