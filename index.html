@@ -2046,7 +2046,7 @@
 
         // Collectible Album Covers (5 covers, Bon Jovi Vault & 2x Encore Mode!)
         albumCollectibles: [],
-        nextAlbumTimer: 10.5,
+        nextAlbumTimer: 21.0,
         lastAlbumId: null,
         collectedAlbums: {},
         albumToast: null,
@@ -2451,7 +2451,7 @@
         game.noodlePowerups = [];
         game.nextNoodleTimer = rand(9, 13);
         game.albumCollectibles = [];
-        game.nextAlbumTimer = rand(9.5, 13.5);
+        game.nextAlbumTimer = rand(19.0, 27.0);
         game.albumToast = null;
         game.albumToastTimer = 0;
         game.trusses = [];
@@ -3358,7 +3358,7 @@
           if (game.albumCollectibles.length === 0) {
             spawnAlbumCover();
           }
-          game.nextAlbumTimer = rand(12.5, 18.5);
+          game.nextAlbumTimer = rand(25.0, 37.0);
         }
 
         for (let i = game.albumCollectibles.length - 1; i >= 0; i--) {
