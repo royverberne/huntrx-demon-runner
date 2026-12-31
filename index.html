@@ -4741,26 +4741,64 @@
         ctx.drawImage(img, -targetW * 0.5, -targetH + 4, targetW, targetH);
         ctx.shadowBlur = 0;
 
-        // 4) Active 2x ENCORE Invincibility Aura!
+        // 4) Active 2x GOLDEN MODE Aura!
+        if (game.goldenModeTimer > 0) {
+          const cy = player.ducking ? -28 : -44;
+          const gR = (player.ducking ? 38 : 50) * (1 + 0.04 * Math.sin(game.time * 9));
+          const gGrad = ctx.createRadialGradient(0, cy, gR * 0.3, 0, cy, gR);
+          gGrad.addColorStop(0, 'rgba(255, 224, 120, 0.04)');
+          gGrad.addColorStop(0.72, 'rgba(255, 213, 74, 0.20)');
+          gGrad.addColorStop(1, 'rgba(255, 232, 130, 0.56)');
+          ctx.fillStyle = gGrad;
+          ctx.beginPath();
+          ctx.arc(0, cy, gR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255, 226, 117, 0.85)';
+          ctx.lineWidth = 2.0;
+          ctx.shadowColor = '#ffd54a';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(0, cy, gR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        // 5) Active 2x ENCORE Invincibility Forcefield!
         if (game.encoreTimer > 0) {
           const warnBlink = game.encoreTimer < 1.8 && Math.floor(game.time * 14) % 2 === 0;
           if (!warnBlink) {
             const cy = player.ducking ? -28 : -44;
             const r = (player.ducking ? 42 : 54) * (1 + 0.06 * Math.sin(game.time * 11));
             const eGrad = ctx.createRadialGradient(0, cy, r * 0.35, 0, cy, r);
-            eGrad.addColorStop(0, 'rgba(255, 79, 216, 0.08)');
-            eGrad.addColorStop(0.7, 'rgba(56, 242, 255, 0.24)');
+            eGrad.addColorStop(0, 'rgba(255, 79, 216, 0.06)');
+            eGrad.addColorStop(0.68, 'rgba(56, 242, 255, 0.24)');
             eGrad.addColorStop(1, 'rgba(255, 79, 216, 0.72)');
             ctx.fillStyle = eGrad;
             ctx.beginPath();
             ctx.arc(0, cy, r, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.strokeStyle = '#ff7ae6';
-            ctx.lineWidth = 2.6;
+            ctx.strokeStyle = 'rgba(255, 122, 230, 0.92)';
+            ctx.lineWidth = 2.4;
+            ctx.shadowColor = '#ff4fd8';
+            ctx.shadowBlur = 12;
             ctx.beginPath();
             ctx.arc(0, cy, r, 0, Math.PI * 2);
             ctx.stroke();
+
+            // Smooth solid Honmoon energy arcs
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = 'rgba(95, 245, 255, 0.9)';
+            ctx.lineWidth = 2.6;
+            const a1 = game.time * 4.2;
+            ctx.beginPath();
+            ctx.arc(0, cy, r + 3, a1, a1 + 1.35);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, cy, r + 3, a1 + Math.PI, a1 + Math.PI + 1.35);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
 
             // Orbiting star glints
             for (let k = 0; k < 3; k++) {
@@ -4771,28 +4809,40 @@
           }
         }
 
-        // 5) Active Ramyeon Extra-Life Honmoon Shield Aura!
+        // 6) Active Ramyeon Extra-Life Honmoon Shield Forcefield (smooth solid energy ring, no dashed line!)
         if (game.hasShield) {
           const pulse = 1 + 0.05 * Math.sin(game.time * 7);
           const cy = player.ducking ? -28 : -44;
           const shieldR = (player.ducking ? 36 : 48) * pulse;
-          const grad = ctx.createRadialGradient(0, cy, shieldR * 0.55, 0, cy, shieldR);
+          const grad = ctx.createRadialGradient(0, cy, shieldR * 0.45, 0, cy, shieldR);
           grad.addColorStop(0, 'rgba(56, 242, 255, 0)');
-          grad.addColorStop(0.78, 'rgba(255, 213, 74, 0.16)');
-          grad.addColorStop(1, 'rgba(56, 242, 255, 0.58)');
+          grad.addColorStop(0.72, 'rgba(255, 213, 74, 0.18)');
+          grad.addColorStop(1, 'rgba(56, 242, 255, 0.62)');
           ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.arc(0, cy, shieldR, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.strokeStyle = '#ffd54a';
+          ctx.strokeStyle = 'rgba(255, 213, 74, 0.92)';
           ctx.lineWidth = 2.2;
-          ctx.setLineDash([8, 6]);
-          ctx.lineDashOffset = -game.time * 38;
+          ctx.shadowColor = '#38f2ff';
+          ctx.shadowBlur = 12;
           ctx.beginPath();
           ctx.arc(0, cy, shieldR, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.setLineDash([]);
+
+          // Smooth rotating Honmoon shimmer arcs
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(139, 245, 255, 0.95)';
+          ctx.lineWidth = 2.4;
+          const sa = -game.time * 3.2;
+          ctx.beginPath();
+          ctx.arc(0, cy, shieldR + 2.5, sa, sa + 1.15);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, cy, shieldR + 2.5, sa + Math.PI, sa + Math.PI + 1.15);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
         }
 
         ctx.restore();
