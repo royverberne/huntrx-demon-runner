@@ -1425,6 +1425,16 @@
         aura: '#9d4dff',
       };
 
+      // DEMON JINU: Zwevende demon-vijand op slide-hoogte — alleen te ontwijken door te SLIDEN!
+      const DEMON_JINU_SPEC = {
+        type: 'demon_jinu',
+        name: 'Demon Jinu',
+        w: 62,
+        h: 102,
+        aura: '#d96bff',
+        speedBonusRange: [18, 38],
+      };
+
       // =========================================================================
       // IMAGE ASSET LOADER (FROM sprites.js)
       // =========================================================================
@@ -1835,6 +1845,12 @@
           this.playTone(980, 0.14, 'triangle', 0.13, 420, 0.03);
         }
 
+        // Demon Jinu eerie Honmoon warning swoop!
+        playDemonJinuSwoop() {
+          this.playTone(233.08, 0.52, 'sine', 0.09, 185.0);
+          this.playTone(349.23, 0.48, 'triangle', 0.06, 293.66, 0.04);
+        }
+
         playCountdown(go = false) {
           if (go) {
             this.playTone(880, 0.28, 'triangle', 0.16, 1320);
@@ -2044,6 +2060,8 @@
         obstacles: [],
         nextSpawnDist: 440,
         lastEnemyType: null,
+        demonJinuAuraAlpha: 0,
+        demonJinuBannerTimer: 0,
         particles: [],
         floatingTexts: [],
         ribbonPoints: [], // Flowing Honmoon hair/weapon energy ribbon
@@ -2441,6 +2459,8 @@
         game.obstacles = [];
         game.nextSpawnDist = 420;
         game.lastEnemyType = null;
+        game.demonJinuAuraAlpha = 0;
+        game.demonJinuBannerTimer = 0;
         game.particles = [];
         game.floatingTexts = [];
         game.ribbonPoints = [];
@@ -2534,10 +2554,35 @@
       function spawnObstacle() {
         const gy = getGroundY();
         const allowAir = game.score >= 120;
-        const isAir = allowAir && Math.random() < 0.30;
+        const allowDemonJinu = game.score >= 160;
+        const roll = Math.random();
+        const demonJinuChance = 0.19;
+        const isDemonJinu = allowDemonJinu && roll < demonJinuChance;
+        const isAir = !isDemonJinu && allowAir && roll < (demonJinuChance + 0.27);
 
         let obs;
-        if (isAir) {
+        if (isDemonJinu) {
+          // DEMON JINU: SLIDE-ONLY flying threat (bottom at gy - 50 -> clears 44px sliding hero, hits 74px standing & jumping!)
+          const yBottom = gy - 50;
+          obs = {
+            type: DEMON_JINU_SPEC.type,
+            name: DEMON_JINU_SPEC.name,
+            isAir: true,
+            isDemonJinu: true,
+            slideOnly: true,
+            x: getStageRightX() + 65,
+            y: yBottom - DEMON_JINU_SPEC.h,
+            baseY: yBottom - DEMON_JINU_SPEC.h,
+            w: DEMON_JINU_SPEC.w,
+            h: DEMON_JINU_SPEC.h,
+            aura: DEMON_JINU_SPEC.aura,
+            phase: rand(0, Math.PI * 2),
+            speedBonus: rand(DEMON_JINU_SPEC.speedBonusRange[0], DEMON_JINU_SPEC.speedBonusRange[1]),
+            cleared: false,
+          };
+          game.demonJinuBannerTimer = 2.0;
+          audio.playDemonJinuSwoop();
+        } else if (isAir) {
           // Shadow Imp flying enemy: either duck-height or jump-height!
           const lane = Math.random() < 0.56 ? 'duck' : 'jump';
           const yBottom = lane === 'duck' ? gy - 46 : gy - 14;
@@ -2669,6 +2714,18 @@
       }
 
       function getObstacleHitbox(obs) {
+        if (obs.isDemonJinu) {
+          // UN-JUMPABLE vertical column of Demon Jinu soul-mist extending all the way to the top of the sky!
+          // Leaves a clean, generous slide-only corridor below (gy - 50 -> gy) so players MUST slide underneath!
+          const bottomY = obs.baseY + obs.h - 2;
+          const topY = view.topY - 140;
+          return {
+            x: obs.x + obs.w * 0.16,
+            y: topY,
+            w: obs.w * 0.68,
+            h: bottomY - topY,
+          };
+        }
         const padX = obs.w * 0.16;
         const padY = obs.h * 0.14;
         return {
@@ -2993,6 +3050,7 @@
         if (game.bannerTimer > 0) game.bannerTimer = Math.max(0, game.bannerTimer - dt);
         if (game.showtimeBannerTimer > 0) game.showtimeBannerTimer = Math.max(0, game.showtimeBannerTimer - dt);
         if (game.invulnTimer > 0) game.invulnTimer = Math.max(0, game.invulnTimer - dt);
+        if (game.demonJinuBannerTimer > 0) game.demonJinuBannerTimer = Math.max(0, game.demonJinuBannerTimer - dt);
         if (game.goldenModeTimer > 0) game.goldenModeTimer = Math.max(0, game.goldenModeTimer - dt);
         if (game.encoreTimer > 0) game.encoreTimer = Math.max(0, game.encoreTimer - dt);
         if (game.albumToastTimer > 0) {
@@ -3337,25 +3395,30 @@
           spawnObstacle();
         }
 
+        let demonJinuActive = false;
         for (let i = game.obstacles.length - 1; i >= 0; i--) {
           const obs = game.obstacles[i];
           obs.x -= (game.speed + obs.speedBonus) * dt;
           obs.phase += dt * (obs.isAir ? 7.5 : (obs.bobSpeed || 5));
 
+          if (obs.isDemonJinu && obs.x + obs.w > player.x - 40 && obs.x < getStageRightX() + 90) {
+            demonJinuActive = true;
+          }
+
           if (obs.isAir) {
-            obs.y = obs.baseY + Math.sin(obs.phase) * 6;
-            // Shadow wisps behind Shadow Imp
-            if (Math.random() < dt * 12) {
+            obs.y = obs.baseY + Math.sin(obs.phase) * (obs.isDemonJinu ? 4.5 : 6);
+            // Shadow wisps behind Shadow Imp / Demon Jinu
+            if (Math.random() < dt * (obs.isDemonJinu ? 18 : 12)) {
               game.particles.push({
-                x: obs.x + obs.w * 0.7,
-                y: obs.y + obs.h * 0.5 + rand(-10, 10),
-                vx: rand(20, 60),
-                vy: rand(-25, 10),
-                r: rand(2, 4),
-                color: pick(['#6f2dbd', '#a855f7', '#2e1065']),
-                life: 0.35,
-                maxLife: 0.35,
-                star: false,
+                x: obs.x + obs.w * (obs.isDemonJinu ? 0.5 : 0.7),
+                y: obs.y + obs.h * 0.5 + rand(-16, 14),
+                vx: rand(20, 65),
+                vy: rand(-28, 12),
+                r: rand(2, 4.4),
+                color: obs.isDemonJinu ? pick(['#e288ff', '#ff4fd8', '#6f2dbd']) : pick(['#6f2dbd', '#a855f7', '#2e1065']),
+                life: 0.38,
+                maxLife: 0.38,
+                star: obs.isDemonJinu && Math.random() < 0.5,
                 gravity: -30,
               });
             }
@@ -3415,6 +3478,13 @@
                 game.obstacles.splice(i, 1);
                 continue;
               } else {
+                if (obs.isDemonJinu && !player.onGround) {
+                  spawnFloatingText(player.x + 18, player.y - 82, 'GEPAKT DOOR DEMON JINU! SLIDE!', '#f0abff', 15);
+                  spawnParticles(player.x, player.y - 42, 34, {
+                    colors: ['#f0abff', '#ff4fd8', '#6f2dbd', '#ffffff'],
+                    maxSpeed: 290,
+                  });
+                }
                 triggerGameOver();
                 return;
               }
@@ -3424,11 +3494,18 @@
           // Cleared bonus
           if (!obs.cleared && obs.x + obs.w < player.x - 18) {
             obs.cleared = true;
-            game.score += 10 * scoreMult;
+            const clearPts = (obs.isDemonJinu ? 20 : 10) * scoreMult;
+            game.score += clearPts;
+            if (obs.isDemonJinu && player.ducking) {
+              spawnFloatingText(player.x + 18, player.y - 58, `SLICK SLIDE! +${clearPts}`, '#e288ff', 13);
+            }
           }
 
           if (obs.x + obs.w < -80) game.obstacles.splice(i, 1);
         }
+
+        const targetDemonAlpha = demonJinuActive ? 1 : 0;
+        game.demonJinuAuraAlpha = lerp(game.demonJinuAuraAlpha, targetDemonAlpha, Math.min(1, dt * (demonJinuActive ? 4.2 : 2.8)));
       }
 
       // =========================================================================
@@ -4265,7 +4342,75 @@
           const img = IMAGES.enemies[obs.type];
           ctx.save();
 
-          if (obs.isAir) {
+          if (obs.isDemonJinu) {
+            // DEMON JINU: Zwevende slide-only demon met on-springbare duistere mistzuil erboven!
+            const cx = obs.x + obs.w * 0.5;
+            const cy = obs.y + obs.h * 0.5;
+
+            ctx.fillStyle = 'rgba(180, 90, 255, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(cx, gy + 2, 24, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(cx, cy);
+
+            // 1) UN-JUMPABLE DESCENDING COLUMN OF DARK DEMON MIST sealing the entire airspace above!
+            const colTop = view.topY - cy - 12;
+            const colBot = obs.h * 0.42;
+            const colHalfW = obs.w * 0.55;
+            const mistGrad = ctx.createLinearGradient(-colHalfW, 0, colHalfW, 0);
+            mistGrad.addColorStop(0, 'rgba(18, 6, 36, 0)');
+            mistGrad.addColorStop(0.24, 'rgba(42, 12, 74, 0.58)');
+            mistGrad.addColorStop(0.5, 'rgba(22, 6, 44, 0.80)');
+            mistGrad.addColorStop(0.76, 'rgba(42, 12, 74, 0.58)');
+            mistGrad.addColorStop(1, 'rgba(18, 6, 36, 0)');
+            ctx.fillStyle = mistGrad;
+            ctx.fillRect(-colHalfW, colTop, colHalfW * 2, colBot - colTop);
+
+            // Swirling violet-magenta demon tendrils descending from the sky into Demon Jinu
+            ctx.lineCap = 'round';
+            for (let t = 0; t < 3; t++) {
+              const phaseT = game.time * (3.6 + t * 0.8) + obs.phase + t * 2.1;
+              const xTop = (t - 1) * 16 + Math.sin(phaseT) * 10;
+              const xMid = (t - 1) * 10 - Math.cos(phaseT * 1.1) * 14;
+              const xBot = (t - 1) * 7;
+              ctx.strokeStyle = t === 1 ? 'rgba(240, 140, 255, 0.46)' : 'rgba(168, 85, 247, 0.34)';
+              ctx.lineWidth = t === 1 ? 3.2 : 2.2;
+              ctx.beginPath();
+              ctx.moveTo(xTop, colTop);
+              ctx.quadraticCurveTo(xMid, (colTop + colBot) * 0.48, xBot, colBot - 18);
+              ctx.stroke();
+            }
+
+            // Luminous violet-pink halo behind Demon Jinu
+            const jAura = ctx.createRadialGradient(0, 0, 6, 0, 0, 56);
+            jAura.addColorStop(0, 'rgba(235, 155, 255, 0.88)');
+            jAura.addColorStop(0.45, 'rgba(178, 75, 255, 0.48)');
+            jAura.addColorStop(1, 'rgba(178, 75, 255, 0)');
+            ctx.fillStyle = jAura;
+            ctx.beginPath();
+            ctx.arc(0, 0, 56, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.rotate(Math.sin(obs.phase * 0.8) * 0.05);
+
+            if (img) {
+              const scale = Math.min((obs.w * 1.25) / img.width, (obs.h * 1.16) / img.height);
+              const dw = img.width * scale;
+              const dh = img.height * scale;
+              ctx.shadowColor = '#e288ff';
+              ctx.shadowBlur = 16;
+              ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+              ctx.shadowBlur = 0;
+            }
+
+            // Clear pulsing SLIDE cue directly beneath Demon Jinu
+            const pulse = 0.65 + 0.35 * Math.sin(game.time * 10);
+            ctx.fillStyle = `rgba(240, 175, 255, ${pulse})`;
+            ctx.font = '900 10px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('▼ SLIDE ▼', 0, obs.h * 0.5 + 14);
+          } else if (obs.isAir) {
             // Flying Shadow Imp: energetic wing-flap squash, swoop tilt & glowing wing draft!
             const cx = obs.x + obs.w * 0.5;
             const cy = obs.y + obs.h * 0.5;
@@ -4946,6 +5091,28 @@
           ctx.restore();
         }
 
+        // Demon Jinu SLIDE cue banner!
+        if (game.demonJinuBannerTimer > 0 && game.demonJinuAuraAlpha > 0.01) {
+          const a = game.demonJinuAuraAlpha;
+          const pulse = 0.78 + 0.22 * Math.sin(game.time * 14);
+          const by = view.isPortrait ? 44 : 54;
+          ctx.save();
+          ctx.fillStyle = `rgba(26, 8, 48, ${0.86 * a})`;
+          ctx.strokeStyle = `rgba(232, 136, 255, ${0.92 * a * pulse})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cx - 122, by - 16, 244, 32, 999);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(248, 214, 255, ${a})`;
+          ctx.font = '900 12px "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('😈 DEMON JINU — SLIDE! ▼', cx, by);
+          ctx.restore();
+        }
+
         // Venue Level-Up Banner
         if (game.bannerTimer > 0) {
           const a = clamp(Math.min(game.bannerTimer * 1.8, (2.8 - game.bannerTimer) * 3.5), 0, 1);
@@ -5046,6 +5213,25 @@
         if (game.hitFlashTimer > 0) {
           ctx.fillStyle = `rgba(255, 79, 216, ${game.hitFlashTimer * 1.4})`;
           ctx.fillRect(0, 0, view.w, view.h);
+        }
+
+        // Demon Jinu Purple-Magenta Mist Vignette
+        if (game.demonJinuAuraAlpha > 0.01) {
+          const a = game.demonJinuAuraAlpha;
+          const lx = view.camX;
+          const ty = view.topY;
+          const vw = view.w;
+          const vh = view.bottomY - view.topY;
+          ctx.save();
+          const vig = ctx.createRadialGradient(lx + vw * 0.5, ty + vh * 0.5, Math.min(vw, vh) * 0.28, lx + vw * 0.5, ty + vh * 0.5, Math.max(vw, vh) * 0.72);
+          vig.addColorStop(0, 'rgba(120, 30, 180, 0)');
+          vig.addColorStop(1, `rgba(110, 22, 175, ${0.38 * a})`);
+          ctx.fillStyle = vig;
+          ctx.fillRect(lx, ty, vw, vh);
+          ctx.strokeStyle = `rgba(226, 136, 255, ${0.55 * a})`;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(lx + 2, ty + 2, vw - 4, vh - 4);
+          ctx.restore();
         }
 
         drawHUD();
