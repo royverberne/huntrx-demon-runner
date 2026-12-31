@@ -847,7 +847,7 @@
       .tool-btn .btn-label { display: none; }
     }
 
-    /* MOBILE TOUCH CONTROLS (Portrait: large stacked buttons; Landscape: compact floating corner pills!) */
+    /* MOBILE TOUCH CONTROLS (Portrait: 2-column Rumi Duck/Jump; Landscape: compact floating corner pills!) */
     .touch-controls {
       display: none;
     }
@@ -855,8 +855,8 @@
     .land-corner-hud {
       display: none;
       position: absolute;
-      inset: auto 0 10px 0;
-      padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+      inset: auto 0 6px 0;
+      padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
       justify-content: space-between;
       align-items: flex-end;
       pointer-events: none;
@@ -868,36 +868,66 @@
       pointer-events: auto;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      justify-content: center;
+      padding: 3px 8px;
+      min-width: 48px;
+      height: 32px;
+      border-radius: 11px;
+      opacity: 0.88;
       cursor: pointer;
       touch-action: none;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
-      transition: transform 0.08s ease, filter 0.1s ease;
+      transition: transform 0.08s ease, opacity 0.1s ease, filter 0.1s ease;
     }
 
-    .land-corner-btn:active {
-      transform: scale(0.94);
-      filter: brightness(1.15);
+    .land-corner-btn:active,
+    .land-corner-btn.is-pressed {
+      transform: scale(0.92);
+      opacity: 1;
+      filter: brightness(1.12);
     }
 
     .land-corner-duck {
-      background: rgba(16, 11, 34, 0.72);
-      border: 1.5px solid rgba(157, 92, 255, 0.65);
-      color: #f4f0ff;
+      background: rgba(16, 11, 34, 0.86);
+      border: 1.2px solid rgba(56, 242, 255, 0.72);
+      color: #e9f9ff;
+    }
+
+    .land-corner-duck.is-pressed {
+      background: rgba(28, 18, 58, 0.96);
+      border-color: #aef4ff;
     }
 
     .land-corner-jump {
-      background: linear-gradient(90deg, rgba(95, 245, 255, 0.85), rgba(255, 122, 230, 0.88), rgba(255, 224, 120, 0.88));
-      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: linear-gradient(135deg, rgba(95, 245, 255, 0.88), rgba(255, 122, 230, 0.90), rgba(255, 224, 120, 0.90));
+      border: 1.2px solid rgba(255, 255, 255, 0.82);
       color: #0e071c;
       box-shadow: 0 4px 16px rgba(255, 79, 216, 0.35);
+    }
+
+    .land-corner-jump.is-pressed {
+      filter: brightness(1.16);
+      border-color: #ffffff;
+    }
+
+    .rumi-action-img {
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
+    }
+
+    .land-corner-duck .rumi-action-img {
+      height: 22px;
+      width: auto;
+    }
+
+    .land-corner-jump .rumi-action-img {
+      height: 26px;
+      width: auto;
     }
 
     /* MOBILE FULL-BLEED MODE (Portrait & Landscape, edge-to-edge 100dvh) */
@@ -963,20 +993,21 @@
       }
 
       .touch-controls {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
         flex-shrink: 0;
         width: 100%;
-        padding: 6px 6px 8px;
+        padding: 7px 7px 9px;
         background: #090714;
       }
 
       .touch-btn {
         appearance: none;
         width: 100%;
-        border: 2px solid rgba(139, 245, 255, 0.45);
-        border-radius: 16px;
+        height: clamp(210px, 35dvh, 320px);
+        border: 2px solid rgba(139, 245, 255, 0.55);
+        border-radius: 18px;
         font-weight: 900;
         letter-spacing: 0.14em;
         text-transform: uppercase;
@@ -986,28 +1017,39 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: transform 0.08s ease, filter 0.1s ease;
+        padding: 10px;
+        transition: transform 0.08s ease, opacity 0.1s ease, filter 0.1s ease;
       }
 
-      .touch-btn:active {
-        transform: scale(0.985);
-        filter: brightness(1.15);
+      .touch-btn:active,
+      .touch-btn.is-pressed {
+        transform: scale(0.975);
+        opacity: 0.94;
+        filter: brightness(1.12);
       }
 
       .touch-btn-jump {
-        height: clamp(180px, 29dvh, 260px);
-        font-size: clamp(1.35rem, 2.8dvh, 1.75rem);
-        color: #0e071c;
         background: linear-gradient(135deg, #5ff5ff 0%, #ff7ae6 55%, #ffe078 100%);
+        border-color: rgba(255, 255, 255, 0.72);
         box-shadow: 0 5px 22px rgba(255, 79, 216, 0.38);
       }
 
+      .touch-btn-jump .rumi-action-img {
+        width: min(74%, 162px);
+        height: auto;
+        max-height: 78%;
+      }
+
       .touch-btn-duck {
-        height: clamp(48px, 6.4dvh, 58px);
-        font-size: 0.96rem;
-        border-radius: 12px;
-        background: rgba(24, 16, 48, 0.94);
-        border-color: rgba(157, 92, 255, 0.6);
+        background: linear-gradient(180deg, #1b123b 0%, #0e0922 100%);
+        border-color: rgba(56, 242, 255, 0.6);
+        box-shadow: 0 5px 20px rgba(10, 8, 28, 0.55);
+      }
+
+      .touch-btn-duck .rumi-action-img {
+        width: min(86%, 184px);
+        height: auto;
+        max-height: 64%;
       }
 
       .go-grid {
@@ -1133,10 +1175,14 @@
     <main class="stage-wrap" id="stageWrap">
       <canvas id="gameCanvas" width="900" height="380"></canvas>
 
-      <!-- MOBILE LANDSCAPE FLOATING CORNER BUTTONS (Bon Jovi Runner style!) -->
+      <!-- MOBILE LANDSCAPE FLOATING CORNER BUTTONS (RUMI DUCK & JUMP ICONS) -->
       <div class="land-corner-hud">
-        <button id="btnLandDuck" class="land-corner-btn land-corner-duck" type="button">▼ BUKKEN</button>
-        <button id="btnLandJump" class="land-corner-btn land-corner-jump" type="button">▲ SPRINGEN</button>
+        <button id="btnLandDuck" class="land-corner-btn land-corner-duck" type="button" aria-label="Bukken / Sliden">
+          <img class="rumi-action-img" src="btn-duck-rumi.png?v=1" alt="Bukken / Sliden" draggable="false" />
+        </button>
+        <button id="btnLandJump" class="land-corner-btn land-corner-jump" type="button" aria-label="Springen">
+          <img class="rumi-action-img" src="btn-jump-rumi.png?v=1" alt="Springen" draggable="false" />
+        </button>
       </div>
 
       <!-- GAME OVER OVERLAY -->
@@ -1250,10 +1296,14 @@
       </div>
     </main>
 
-    <!-- MOBILE TOUCH CONTROLS -->
+    <!-- MOBILE PORTRAIT TOUCH CONTROLS (LEFT = RUMI DUCK, RIGHT = RUMI JUMP) -->
     <div class="touch-controls">
-      <button id="btnTouchJump" class="touch-btn touch-btn-jump" type="button">▲ SPRINGEN</button>
-      <button id="btnTouchDuck" class="touch-btn touch-btn-duck" type="button">▼ BUKKEN / SNEL VALLEN</button>
+      <button id="btnTouchDuck" class="touch-btn touch-btn-duck" type="button" aria-label="Bukken / Sliden">
+        <img class="rumi-action-img" src="btn-duck-rumi.png?v=1" alt="Bukken / Sliden" draggable="false" />
+      </button>
+      <button id="btnTouchJump" class="touch-btn touch-btn-jump" type="button" aria-label="Springen">
+        <img class="rumi-action-img" src="btn-jump-rumi.png?v=1" alt="Springen" draggable="false" />
+      </button>
     </div>
 
     <!-- CONTROLS LEGEND -->
@@ -3011,31 +3061,36 @@
       resumeBtn.addEventListener('click', () => togglePause(false));
       restartBtn.addEventListener('click', () => startCountdown());
 
-      // Dedicated Mobile Touch Buttons (Portrait stacked + Landscape floating corner pills)
+      // Dedicated Mobile Touch Buttons (Portrait 2-col + Landscape floating corner pills with Rumi icons)
       const jumpTouchBtns = [document.getElementById('btnTouchJump'), document.getElementById('btnLandJump')].filter(Boolean);
       const duckTouchBtns = [document.getElementById('btnTouchDuck'), document.getElementById('btnLandDuck')].filter(Boolean);
+      const setBtnGroupPressed = (group, pressed) => {
+        for (const el of group) el.classList.toggle('is-pressed', pressed);
+      };
       for (const btn of jumpTouchBtns) {
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           e.stopPropagation();
           audio.ensureCtx();
+          setBtnGroupPressed(jumpTouchBtns, true);
           triggerJump();
         });
-        btn.addEventListener('pointerup', () => { input.jumpHeld = false; });
-        btn.addEventListener('pointercancel', () => { input.jumpHeld = false; });
+        btn.addEventListener('pointerup', () => { input.jumpHeld = false; setBtnGroupPressed(jumpTouchBtns, false); });
+        btn.addEventListener('pointercancel', () => { input.jumpHeld = false; setBtnGroupPressed(jumpTouchBtns, false); });
       }
       for (const btn of duckTouchBtns) {
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
           e.stopPropagation();
           audio.ensureCtx();
+          setBtnGroupPressed(duckTouchBtns, true);
           if (game.status === STATE.PLAYING && !game.paused) {
             audio.playDuck();
             input.duckHeld = true;
           }
         });
-        btn.addEventListener('pointerup', () => { input.duckHeld = false; });
-        btn.addEventListener('pointercancel', () => { input.duckHeld = false; });
+        btn.addEventListener('pointerup', () => { input.duckHeld = false; setBtnGroupPressed(duckTouchBtns, false); });
+        btn.addEventListener('pointercancel', () => { input.duckHeld = false; setBtnGroupPressed(duckTouchBtns, false); });
       }
 
       // =========================================================================
