@@ -3787,16 +3787,6 @@
             ctx.strokeStyle = 'rgba(139, 245, 255, 0.14)';
             ctx.lineWidth = 1;
             ctx.strokeRect(x, y, b.w, b.h);
-
-            // Windows grid
-            ctx.fillStyle = 'rgba(255, 232, 165, 0.24)';
-            for (let wy = y + 10; wy < gy - 14; wy += 13) {
-              for (let wx = x + 6; wx < x + b.w - 8; wx += 11) {
-                if (Math.sin(wx * 1.7 + wy * 0.9 + b.seed) > -0.1) {
-                  ctx.fillRect(wx, wy, 5, 7);
-                }
-              }
-            }
           }
         }
         ctx.restore();
